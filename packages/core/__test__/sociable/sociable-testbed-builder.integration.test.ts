@@ -16,7 +16,6 @@ import {
 } from './assets/injectable-registry.fixture.js';
 import type { UnitReference } from '../../src/index.js';
 import { SociableTestBedBuilder, UnitMocker } from '../../src/index.js';
-import Mock = jest.Mock;
 
 describe('Social TestBed Builder Integration Tests', () => {
   let unitBuilder: SociableTestBedBuilder<UserService>;
@@ -40,15 +39,10 @@ describe('Social TestBed Builder Integration Tests', () => {
       .expose(UserApiService, UserDal, DatabaseService)
       .bind(DataMapper.token, DataMapper)
       .mock(UserVerificationService)
-      .impl(() => ({}))
       .mock(ApiService)
-      .impl(() => ({}))
       .mock<Repository>('Repository')
-      .impl(() => ({}))
       .mock(TestLogger)
-      .impl((stubFn: Mock) => ({ log: stubFn().mockReturnValue('overridden') }))
-      .mock<string[]>('SOME_VALUE_TOKEN')
-      .final(['some value'])
+      .final<string[]>('SOME_VALUE_TOKEN', ['some value'])
       .compile();
 
     userServiceAsIfItWasUnderTest = testBed.unit;
@@ -59,7 +53,7 @@ describe('Social TestBed Builder Integration Tests', () => {
     expect(userServiceAsIfItWasUnderTest).toBeInstanceOf(UserService);
   });
 
-  it('should log messages impl the overridden Logger.log method when UserService is initialized', () => {
+  it('records constructor calls on the generated logger', () => {
     const mockedLogger: StubbedInstance<TestLogger> = unitRef.get<TestLogger>(TestLogger);
 
     expect(mockedLogger.log).toHaveBeenNthCalledWith(1, 'Just logging a message');
@@ -139,22 +133,17 @@ describe('Social TestBed Builder Integration Tests', () => {
   });
 
   it('rejects unused declarations when a mock cuts off their branch', async () => {
-    const configure = jest.fn(() => ({}));
     await expect(
       unitBuilder
         .expose(UserApiService, HttpClient)
         .mock(ApiService)
-        .impl(() => ({}))
-        .mock(TestLogger)
-        .final({ log: jest.fn() })
+        .final(TestLogger, { log: jest.fn() })
         .mock('absent')
-        .impl(configure)
         .compile()
     ).rejects.toMatchObject({
       code: 'ER043',
       message: expect.stringMatching(/mock 'absent'.*exposure 'HttpClient'/),
     });
-    expect(configure).not.toHaveBeenCalled();
     expect(loggerMock.warn).not.toHaveBeenCalled();
   });
 });

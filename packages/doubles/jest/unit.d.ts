@@ -1,9 +1,7 @@
 /// <reference types="jest" />
-import type { DeepPartial, AbstractType } from '@suites/types.common';
+import type { AbstractType } from '@suites/types.common';
 import type { IdentifierMetadata, InjectableIdentifier } from '@suites/types.di';
-import type { TestBedBuilder } from '@suites/core.unit';
 import type { Mocked as JestMocked, Stub as JestStub } from '.';
-import type { ArgsType } from '@suites/types.doubles';
 
 declare module '@suites/unit' {
   /**
@@ -169,64 +167,5 @@ declare module '@suites/core.unit' {
       identifier: InjectableIdentifier<TDependency>,
       identifierMetadata?: IdentifierMetadata
     ): JestMocked<TDependency>;
-  }
-
-  /**
-   * Interface to define overrides for mocking dependencies in a test environment.
-   *
-   * @see {@link https://suites.dev/docs/api-reference/mock-configuration | Mock Configuration}
-   * @template TDependency The type of the dependency to be mocked.
-   * @template TClass The type of the class under test.
-   */
-  export interface MockOverride<
-    TDependency,
-    TClass,
-    TBuilder extends Pick<TestBedBuilder<TClass>, 'compile'> = TestBedBuilder<TClass>,
-  > {
-    /**
-     * Provides a mock implementation using stub functions for methods.
-     *
-     * Use this when you need fine-grained control over method behavior with stub functions.
-     * The stub function is automatically provided for creating mocked methods.
-     *
-     * @see {@link https://suites.dev/docs/api-reference/mock-configuration | Mock Configuration}
-     * @since 3.0.0
-     * @param mockImplementation - Function that receives a stub creator and returns the mock
-     * @returns A TestBedBuilder instance for chaining
-     *
-     * @example
-     * ```ts
-     * await TestBed.solitary(MyService)
-     *   .mock(Logger)
-     *   .impl((stub) => ({ log: stub().mockReturnValue(undefined) }))
-     *   .compile();
-     * ```
-     */
-    impl(
-      mockImplementation: (
-        stubFn: () => JestStub<ArgsType<TDependency>>
-      ) => DeepPartial<TDependency>
-    ): TBuilder;
-
-    /**
-     * Provides a final implementation with concrete values or functions.
-     *
-     * Use this when you want to directly provide the mock implementation without stubs,
-     * useful for simple mocks or when providing constant values.
-     *
-     * @see {@link https://suites.dev/docs/api-reference/mock-configuration | Mock Configuration}
-     * @since 3.0.0
-     * @param finalImplementation - The mock implementation object
-     * @returns A TestBedBuilder instance for chaining
-     *
-     * @example
-     * ```ts
-     * await TestBed.solitary(MyService)
-     *   .mock('CONFIG')
-     *   .final({ apiUrl: 'http://test.api', timeout: 5000 })
-     *   .compile();
-     * ```
-     */
-    final(finalImplementation: DeepPartial<TDependency>): TBuilder;
   }
 }

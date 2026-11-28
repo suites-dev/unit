@@ -62,17 +62,15 @@ describe('v5 explicit token bindings', () => {
     const replica = { named: 'replica' };
     for (const mode of [selector.expose(Leaf), selector]) {
       const bound = mode.bind(REPOSITORY, Repository);
-      const mocked = await bound
-        .mock<Repository>(REPOSITORY, replica)
-        .impl((stub) => ({ read: stub().mockReturnValue('mock replica') }))
-        .compile();
+      const mocked = await bound.mock<Repository>(REPOSITORY, replica).compile();
+      mocked.unitRef.get<Repository>(REPOSITORY, replica).read.mockReturnValue('mock replica');
       expect(mocked.unit.replica.read()).toBe('mock replica');
       expect(mocked.unitRef.get<Repository>(REPOSITORY, replica).read).toHaveBeenCalledTimes(1);
       expect(mocked.unit.primary.read()).toBe('live:value');
       expect(() => mocked.unitRef.get(REPOSITORY)).toThrow(/exposed dependency/);
 
-      const supplied = { read: () => 'supplied replica' };
-      const finalized = await bound.mock<Repository>(REPOSITORY, replica).final(supplied).compile();
+      const supplied = { leaf: new Leaf(), read: () => 'supplied replica' } satisfies Repository;
+      const finalized = await bound.final<Repository>(REPOSITORY, supplied, replica).compile();
       expect(finalized.unit.replica).toBe(supplied);
       expect(finalized.unit.primary.read()).toBe('live:value');
     }

@@ -124,7 +124,7 @@ For Vitest, import `expect` and `it` from `vitest`. The repository is automatica
 
 For a custom token, use an explicit dependency type: `unitRef.get<UserRepository>('USER_REPOSITORY')`. The `/metadata` reference rejects identifier metadata arguments, which NestJS does not use.
 
-Suites builds a flat test container from the class. It does not load NestJS modules, run application lifecycle hooks, or reproduce production provider factories, scopes, and multi-provider configuration. Supply values with `.mock(token).final(value)` when needed.
+Suites builds a flat test container from the class. It does not load NestJS modules, run application lifecycle hooks, or reproduce production provider factories, scopes, and multi-provider configuration. Supply values with `.final(token, value)` when needed.
 
 The examples use `.js` import paths for TypeScript ESM compatibility. When Jest transforms TypeScript source directly, configure its [relative import mapping](https://github.com/suites-dev/unit/tree/master/packages/doubles/jest#typescript-import-paths).
 

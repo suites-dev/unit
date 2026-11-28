@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import { DependencyResolutionError, UnitErrorCode } from '@suites/types.common';
-import type { AbstractType, FinalValue, Type } from '@suites/types.common';
+import type { Type } from '@suites/types.common';
 import type { DoublesAdapter, StubbedInstance } from '@suites/types.doubles';
 import type { IdentifierMetadata, InjectableIdentifier } from '@suites/types.di';
-import type { MockOverride, UnitTestBed } from '../../types.js';
+import type { UnitTestBed } from '../../types.js';
 import type { IdentifierToFinal, IdentifierToMockOrFinal } from '../dependency-container.js';
 import { normalizeIdentifier } from '../../normalize-identifier.static.js';
 import { DependencyContainer } from '../dependency-container.js';
@@ -18,18 +18,20 @@ import { createGuardedDependency } from '../guarded-dependency.js';
 import { UnitReference } from '../unit-reference.js';
 import type { UnitMocker } from '../unit-mocker.js';
 
-type DependencyOf<TIdentifier> =
-  TIdentifier extends AbstractType<infer TDependency>
-    ? TDependency
-    : TIdentifier extends InjectableIdentifier<infer TDependency>
-      ? TDependency
-      : never;
+import {
+  InvalidBuilderArgument,
+  overrideMethods,
+  requireIdentifier,
+  type DependencyOf,
+  type NonClassIdentifier,
+  type Override,
+  type OverrideMethods,
+} from './testbed-builder.js';
 
-// A constructor's static properties can also match a registered structural token.
-type NonClassIdentifier<T> = Exclude<InjectableIdentifier<T>, AbstractType> &
-  Partial<Record<typeof Symbol.hasInstance, never>>;
-
-interface ConfiguredBuilder<TClass, TSelf extends { compile(): Promise<UnitTestBed<TClass>> }> {
+interface ConfiguredBuilder<
+  TClass,
+  TSelf extends { compile(): Promise<UnitTestBed<TClass>> },
+> extends OverrideMethods<TSelf> {
   bind<TIdentifier extends InjectableIdentifier>(
     identifier: TIdentifier,
     implementation: Type<DependencyOf<TIdentifier>>
@@ -38,10 +40,6 @@ interface ConfiguredBuilder<TClass, TSelf extends { compile(): Promise<UnitTestB
     identifier: NonClassIdentifier<TDependency>,
     implementation: Type<TDependency>
   ): TSelf;
-  mock<TDependency>(
-    identifier: InjectableIdentifier<TDependency>,
-    ...qualifier: [] | [metadata: IdentifierMetadata | undefined]
-  ): MockOverride<TDependency, TClass, TSelf>;
   compile(): Promise<UnitTestBed<TClass>>;
 }
 
@@ -74,17 +72,6 @@ type ConstructionMode =
   | { readonly kind: 'selective'; readonly classes: readonly Type[] }
   | { readonly kind: 'composed'; readonly forbidden: readonly InjectableIdentifier[] };
 
-type Override = (
-  | {
-      readonly kind: 'mock';
-      readonly create: (doubles: DoublesAdapter) => StubbedInstance<unknown>;
-    }
-  | { readonly kind: 'final'; readonly value: FinalValue }
-) & {
-  readonly identifier: InjectableIdentifier;
-  readonly metadata: IdentifierMetadata | undefined;
-};
-
 interface SociableConfiguration {
   readonly overrides: readonly Override[];
   readonly bindings: readonly {
@@ -97,6 +84,7 @@ export class SociableTestBedBuilder<TClass> {
   readonly #context: BuilderContext<TClass>;
   public readonly bind: SociableTestBedBuilderState<TClass, 'composed'>['bind'];
   public readonly mock: SociableTestBedBuilderState<TClass, 'composed'>['mock'];
+  public readonly final: SociableTestBedBuilderState<TClass, 'composed'>['final'];
   public readonly forbid: SociableTestBedBuilderState<TClass, 'composed'>['forbid'];
   public readonly compile: SociableTestBedBuilderState<TClass, 'composed'>['compile'];
 
@@ -111,6 +99,7 @@ export class SociableTestBedBuilder<TClass> {
     const composed = composedBuilder(this.#context, { overrides: [], bindings: [] }, []);
     this.bind = composed.bind;
     this.mock = composed.mock;
+    this.final = composed.final;
     this.forbid = composed.forbid;
     this.compile = composed.compile;
   }
@@ -179,42 +168,9 @@ function configuredBuilder<TClass, TSelf extends { compile(): Promise<UnitTestBe
         bindings: [...configuration.bindings, { identifier, implementation }],
       });
     },
-    mock(identifier, ...[metadata]) {
-      requireIdentifier(identifier, 'mock');
-      return {
-        impl: (implementation) => {
-          if (typeof implementation !== 'function') {
-            throw new InvalidBuilderArgument('An implemented mock requires a factory function.');
-          }
-          return withOverride({
-            kind: 'mock',
-            identifier,
-            metadata,
-            create: (doubles) => doubles.mock(implementation(doubles.stub)),
-          });
-        },
-        final: (value) => withOverride({ kind: 'final', identifier, metadata, value }),
-      };
-    },
+    ...overrideMethods(withOverride),
     compile: () => compile(context, configuration, mode),
   };
-}
-
-class InvalidBuilderArgument extends TypeError {
-  public readonly code = UnitErrorCode.INVALID_BUILDER_ARGUMENT;
-  public readonly severity = 'error';
-
-  public constructor(message: string) {
-    super(
-      `Invalid builder argument (code ${UnitErrorCode.INVALID_BUILDER_ARGUMENT})\n${message}`
-    );
-  }
-}
-
-function requireIdentifier(identifier: InjectableIdentifier, method: string): void {
-  if (identifier === null || identifier === undefined) {
-    throw new InvalidBuilderArgument(`.${method}() requires a dependency identifier.`);
-  }
 }
 
 // The construct trap tests the candidate's [[Construct]] without invoking consumer code.
@@ -302,7 +258,7 @@ class SociableOverrides extends DependencyContainer {
       return final;
     }
 
-    const mock = this.mocks.get(match) ?? match.create(this.doubles);
+    const mock = this.mocks.get(match) ?? this.doubles.mock();
     this.mocks.set(match, mock);
     const entry: IdentifierToMockOrFinal = [key, mock];
     this.list().push(entry);

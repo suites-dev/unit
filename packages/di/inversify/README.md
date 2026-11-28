@@ -129,13 +129,13 @@ Match named or tagged metadata in both overrides and lookups. For a dependency d
 ```typescript
 const { unitRef } = await TestBed.solitary(UserService)
   .mock(UserRepository, { named: 'primary' })
-  .impl((stub) => ({ findName: stub().mockResolvedValue('Alice') }))
   .compile();
 
 const users = unitRef.get(UserRepository, { named: 'primary' });
+users.findName.mockResolvedValue('Alice');
 ```
 
-Suites builds a flat test container from class metadata. It does not consume production container bindings, run provider factories, or reproduce scopes and multi-binding collections. Supply explicit values or implementations through `.mock()` when needed.
+Suites builds a flat test container from class metadata. It does not consume production container bindings, run provider factories, or reproduce scopes and multi-binding collections. Supply a ready value with `.final(UserRepository, value, { named: 'primary' })`.
 
 The examples use `.js` import paths for TypeScript ESM compatibility. When Jest transforms TypeScript source directly, configure its [relative import mapping](https://github.com/suites-dev/unit/tree/master/packages/doubles/jest#typescript-import-paths).
 

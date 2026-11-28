@@ -1,11 +1,13 @@
 import type {} from '@suites/doubles.jest/unit';
 import {
   TestBed,
-  type MockOverride,
   type SociableTestBedBuilder,
   type TestBedBuilder,
   type UnitTestBed,
 } from '@suites/unit';
+
+// @ts-expect-error v5 mock declarations return a configured builder.
+import type { MockOverride } from '@suites/unit';
 
 class Service {
   name = 'service';
@@ -28,26 +30,26 @@ const composedBase: TestBedBuilder<Subject> = composed;
 
 initial.mock(Service);
 initial.compile();
-const configuredSelective = selective
-  .mock(Service)
-  .impl((stub) => ({ read: stub().mockReturnValue('selective') }));
-const configuredComposed = composed.mock(Service).final({ read: () => 'composed' });
+const configuredSelective: SociableTestBedBuilder<Subject, 'selective'> = selective.mock(Service);
+const configuredComposed: SociableTestBedBuilder<Subject, 'composed'> = composed.final(Service, {
+  name: 'composed',
+  read: () => 'value',
+});
 
 // @ts-expect-error Selective mode cannot transition to recursive composition.
 selective.compose();
-// @ts-expect-error Composed mode cannot transition to selective exposure.
+// @ts-expect-error Configured composition cannot switch to selective exposure.
 configuredComposed.expose(Service);
 // @ts-expect-error Class-token inference preserves scalar property types.
-selective.mock(Service).final({ name: 1 });
-
-const override: MockOverride<
-  Service,
-  Subject,
-  SociableTestBedBuilder<Subject, 'selective'>
-> = selective.mock(Service);
+selective.final(Service, { name: 1, read: () => 'value' });
+// @ts-expect-error The final value must supply the class's public members.
+selective.final(Service, { read: () => 'value' });
+// @ts-expect-error Generated mocks are configured through unitRef after compilation.
+configuredSelective.impl(() => ({}));
 
 async function run() {
-  const result: UnitTestBed<Subject> = await override.final({ read: () => 'value' }).compile();
+  const result: UnitTestBed<Subject> = await configuredSelective.compile();
+  result.unitRef.get(Service).read.mockReturnValue('selected');
   result.unit.run();
   // @ts-expect-error The subject retains its type.
   result.unit.missing();

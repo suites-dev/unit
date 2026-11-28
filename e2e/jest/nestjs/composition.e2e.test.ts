@@ -60,10 +60,8 @@ describe('default sociable composition', () => {
     const selective = TestBed.sociable(EmptyLeafRoot).expose(EmptyLeaf, AnotherEmptyLeaf);
     const composed = TestBed.sociable(Service);
     const exposed = await selective.compile();
-    const overridden = await composed
-      .mock(Leaf)
-      .impl((stub) => ({ prefix: stub().mockReturnValue('mock:') }))
-      .compile();
+    const overridden = await composed.mock(Leaf).compile();
+    overridden.unitRef.get(Leaf).prefix.mockReturnValue('mock:');
     // @ts-expect-error All exposed classes are supplied in one call.
     expect(selective.expose).toBeUndefined();
     // @ts-expect-error Selective mode excludes recursive composition.

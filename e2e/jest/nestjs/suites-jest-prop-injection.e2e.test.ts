@@ -1,4 +1,4 @@
-import type { UnitReference, Mocked, Stub } from '@suites/unit';
+import type { UnitReference, Mocked } from '@suites/unit';
 import { TestBed } from '@suites/unit';
 import type { Logger, TestClassFive } from './e2e-assets';
 import {
@@ -19,18 +19,12 @@ describe('Suites Jest / NestJS E2E Test Props', () => {
       NestJSTestClassProp
     )
       .mock(TestClassOne)
-      .impl((stubFn: Stub) => ({
-        foo: stubFn().mockResolvedValue('foo-from-test'),
-      }))
-      .mock<string>('CONSTANT_VALUE')
-      .final('arbitrary-string')
-      .mock('UNDEFINED')
-      .final({ method: () => 456 })
-      .mock<Logger>('LOGGER')
-      .final({ log: () => 'baz-from-test' })
-      .mock<TestClassFive>(SymbolToken)
-      .final({ doSomething: () => 'mocked' })
+      .final<string>('CONSTANT_VALUE', 'arbitrary-string')
+      .final('UNDEFINED', { method: () => 456 })
+      .final<Logger>('LOGGER', { log: () => 'baz-from-test' })
+      .final<TestClassFive>(SymbolToken, { doSomething: () => 'mocked' })
       .compile();
+    ref.get(TestClassOne).foo.mockResolvedValue('foo-from-test');
 
     // For type checking only, no runtime effect
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

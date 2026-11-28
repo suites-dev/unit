@@ -43,10 +43,8 @@ describe('default sociable composition', () => {
   it('retains explicit override chains and excludes selective exposure', async () => {
     const composed = TestBed.sociable(Service);
     const selective = TestBed.sociable(Service).expose(Repository);
-    const overridden = await composed
-      .mock(Leaf)
-      .impl((stub) => ({ prefix: stub().mockReturnValue('mock:') }))
-      .compile();
+    const overridden = await composed.mock(Leaf).compile();
+    overridden.unitRef.get(Leaf).prefix.mockReturnValue('mock:');
     // @ts-expect-error Choose selective exposure before declaring a boundary.
     const invalidExpose = composed.forbid(Leaf).expose;
     // @ts-expect-error All exposed classes are supplied in one call.

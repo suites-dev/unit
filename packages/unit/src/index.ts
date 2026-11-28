@@ -5,4 +5,4 @@ export type {
   SolitaryTestBedBuilder,
   SociableTestBedBuilder,
 } from './types.js';
-export type { UnitReference, MockOverride } from '@suites/core.unit';
+export type { UnitReference } from '@suites/core.unit';

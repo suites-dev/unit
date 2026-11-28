@@ -80,7 +80,6 @@ export class TestBed {
    * const { unit, unitRef } = await TestBed.sociable(OrderService)
    *   .expose(PriceCalculator)
    *   .mock(InventoryService)
-   *   .impl((stub) => ({ checkStock: stub() }))
    *   .compile();
    *
    * // Configure mocked dependencies

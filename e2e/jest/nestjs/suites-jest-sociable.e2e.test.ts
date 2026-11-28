@@ -19,16 +19,12 @@ describe('Suites Jest / NestJS E2E Test Ctor', () => {
     const { unitRef: ref, unit } = await TestBed.sociable(UserService)
       .expose(UserApiService, UserDal, DatabaseService)
       .mock(UserVerificationService)
-      .impl(() => ({}))
       .mock(ApiService)
-      .impl(() => ({}))
       .mock<Repository>('Repository')
-      .impl(() => ({}))
       .mock(Logger)
-      .impl((stubFn) => ({ log: stubFn().mockReturnValue('overridden') }))
-      .mock<string[]>('SOME_VALUE_TOKEN')
-      .final(['1', '2', '3'])
+      .final<string[]>('SOME_VALUE_TOKEN', ['1', '2', '3'])
       .compile();
+    ref.get(Logger).log.mockReturnValue('overridden');
 
     // For type checking only, no runtime effect
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
