@@ -381,7 +381,6 @@ describe('default sociable composition', () => {
   it('rejects token-wide overrides and bindings before constructing any collaborator', async () => {
     const token = Symbol('repository');
     const constructed = jest.fn();
-    const configureMock = jest.fn(() => ({}));
     class BoundRepository {
       constructor() {
         constructed();
@@ -400,17 +399,16 @@ describe('default sociable composition', () => {
     for (const mode of [selector.expose(BoundRepository), selector]) {
       const bound = mode.bind(token, BoundRepository);
       const declarations = [
-        bound.mock(token).impl(configureMock),
-        bound.mock(token).final({}),
-        mode.mock(token).impl(configureMock).bind(token, BoundRepository),
-        mode.mock(token).final({}).bind(token, BoundRepository),
+        bound.mock(token),
+        bound.final(token, {}),
+        mode.mock(token).bind(token, BoundRepository),
+        mode.final(token, {}).bind(token, BoundRepository),
       ];
       for (const declaration of declarations) {
         await expect(declaration.compile()).rejects.toThrow(/conflicting.*repository/i);
       }
     }
     expect(constructed).not.toHaveBeenCalled();
-    expect(configureMock).not.toHaveBeenCalled();
   });
 
   it('rejects contradictory bindings in both construction modes', async () => {
@@ -470,8 +468,8 @@ describe('default sociable composition', () => {
 
   it('keeps independently configured branches of one composed builder isolated', async () => {
     const composed = builder();
-    const one = composed.mock(Client).final({ read: () => 'one' });
-    const two = composed.mock(Client).impl(() => ({ read: () => 'two' }));
+    const one = composed.final(Client, { read: () => 'one' });
+    const two = composed.mock(Client);
 
     const [original, first, second] = await Promise.all([
       composed.compile(),
@@ -480,23 +478,24 @@ describe('default sociable composition', () => {
     ]);
     expect(original.unit.repository.client.read()).toBe('live');
     expect(first.unit.repository.client.read()).toBe('one');
-    expect(second.unit.repository.client.read()).toBe('two');
+    expect(second.unit.repository.client).toBe(second.unitRef.get(Client));
+    expect(second.unit.repository.client).not.toBe(first.unit.repository.client);
   });
 
   it('rejects duplicate overrides for the same identifier and qualifier in both modes', async () => {
     for (const selected of [builder().expose(Repository), builder()]) {
-      const mock = jest.fn(() => ({ read: () => 'implemented' }));
-      const firstMock = selected.mock(Client).impl(mock);
-      const firstFinal = selected.mock(Client).final({ read: () => 'final' });
+      const firstMock = selected.mock(Client);
+      const firstFinal = selected.final(Client, { read: () => 'final' });
       for (const first of [firstMock, firstFinal]) {
-        await expect(first.mock(Client).impl(mock).compile()).rejects.toMatchObject({
+        await expect(first.mock(Client).compile()).rejects.toMatchObject({
           code: 'ER042',
         });
-        await expect(first.mock(Client).final({}).compile()).rejects.toMatchObject({
-          code: 'ER042',
-        });
+        await expect(first.final(Client, { read: () => 'second' }).compile()).rejects.toMatchObject(
+          {
+            code: 'ER042',
+          }
+        );
       }
-      expect(mock).not.toHaveBeenCalled();
     }
   });
 
@@ -512,18 +511,14 @@ describe('default sociable composition', () => {
       registry([[Root, [parameter(Client, primary), parameter(Client, secondary)]]])
     );
     const fallback = { read: () => 'fallback' };
-    for (const mode of [selector.expose(Client), selector.mock(Client).final(fallback)]) {
-      const { unit, unitRef } = await mode
-        .mock(Client, secondary)
-        .impl(() => ({ read: () => 'secondary' }))
-        .compile();
+    for (const mode of [selector.expose(Client), selector.final(Client, fallback)]) {
+      const { unit, unitRef } = await mode.mock(Client, secondary).compile();
       expect(unit.second).toBe(unitRef.get(Client, secondary));
-      expect(unit.second.read()).toBe('secondary');
       expect(() => unitRef.get(Client, primary)).toThrow();
     }
   });
 
-  it('materializes a shared mock once per compile and preserves exceptions from its factory', async () => {
+  it('shares an explicit mock across matching requests within each compilation', async () => {
     class Root {
       constructor(
         readonly first: Client,
@@ -534,36 +529,22 @@ describe('default sociable composition', () => {
       Root,
       registry([[Root, [parameter(Client, primary), parameter(Client, secondary)]]])
     );
-    const create = jest.fn(() => ({ read: () => 'test' }));
-    const configured = selector.mock(Client).impl(create);
+    const configured = selector.mock(Client);
     const first = await configured.compile();
     const second = await configured.compile();
     expect(first.unit.first).toBe(first.unit.second);
     expect(first.unit.first).not.toBe(second.unit.first);
-    expect(create).toHaveBeenCalledTimes(2);
-    const failure = new TypeError('application callback failed');
-    await expect(
-      selector
-        .mock(Client)
-        .impl(() => {
-          throw failure;
-        })
-        .compile()
-    ).rejects.toBe(failure);
+    expect(first.unitRef.get(Client, primary)).toBe(first.unit.first);
   });
 
   it('retains composed mode through both override forms', async () => {
-    const implemented = await builder()
-      .mock(Client)
-      .impl(() => ({ read: () => 'implemented' }))
-      .compile();
+    const implemented = await builder().mock(Client).compile();
     const finalized = await builder()
-      .mock(Client)
-      .final({ read: () => 'final' })
+      .final(Client, { read: () => 'final' })
       .compile();
 
     expect(implemented.unit.repository).toBeInstanceOf(Repository);
-    expect(implemented.unit.repository.client.read()).toBe('implemented');
+    expect(implemented.unit.repository.client).toBe(implemented.unitRef.get(Client));
     expect(finalized.unit.repository).toBeInstanceOf(Repository);
     expect(finalized.unit.repository.client.read()).toBe('final');
   });
@@ -633,7 +614,7 @@ describe('default sociable composition', () => {
   it('keeps forbidden boundaries on the branch that declares them', async () => {
     const composed = builder();
     const forbidden = composed.forbid(Client);
-    const mocked = composed.mock(Client).final({ read: () => 'replacement' });
+    const mocked = composed.final(Client, { read: () => 'replacement' });
     const [original, blocked, replaced] = await Promise.all([
       composed.compile(),
       forbidden.compile(),
@@ -662,20 +643,14 @@ describe('default sociable composition', () => {
   });
 
   it('rejects conflicting mock and final declarations at compile time', async () => {
-    const mocked = builder()
-      .forbid(Client)
-      .mock(Client)
-      .impl(() => ({ read: () => 'mocked' }))
-      .compile();
+    const mocked = builder().forbid(Client).mock(Client).compile();
     const finalized = builder()
       .forbid(Client)
-      .mock(Client)
-      .final({ read: () => 'final' })
+      .final(Client, { read: () => 'final' })
       .compile();
     const qualified = builder()
       .forbid(Client)
-      .mock(Client, primary)
-      .final({ read: () => 'qualified' })
+      .final(Client, { read: () => 'qualified' }, primary)
       .compile();
 
     for (const compilation of [mocked, finalized, qualified]) {

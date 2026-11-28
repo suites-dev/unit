@@ -4,11 +4,7 @@ import type { StubbedInstance } from '@suites/types.doubles';
 import type { IdentifierMetadata, InjectableIdentifier } from '@suites/types.di';
 import type { AbstractType } from '@suites/types.common';
 import { DependencyResolutionError } from '@suites/types.common';
-import type {
-  DependencyContainer,
-  IdentifierToFinal,
-  IdentifierToMockOrFinal,
-} from './dependency-container.js';
+import type { DependencyContainer, IdentifierToMockOrFinal } from './dependency-container.js';
 import { stringifyIdentifier } from './functions.static.js';
 
 /**
@@ -148,7 +144,7 @@ export class UnitReference {
   public constructor(
     private readonly mocksContainer: DependencyContainer,
     private readonly exposedInstances: readonly InjectableIdentifier[],
-    private readonly fakedDependencies: IdentifierToFinal[],
+    private readonly fakedDependencies: readonly IdentifierToMockOrFinal[],
     private readonly composedDependencies: readonly IdentifierToMockOrFinal[0][] = [],
     private readonly exposedDependencies: readonly IdentifierToMockOrFinal[0][] = []
   ) {}

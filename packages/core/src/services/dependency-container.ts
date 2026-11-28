@@ -1,23 +1,15 @@
 import type { normalizeIdentifier } from '../normalize-identifier.static.js';
 import { isDeepStrictEqual } from 'node:util';
 import type { ClassInjectable, IdentifierMetadata, InjectableIdentifier } from '@suites/types.di';
-import type { Stub, StubbedInstance } from '@suites/types.doubles';
-import type { ConstantValue, DeepPartial, FinalValue } from '@suites/types.common';
+import type { StubbedInstance } from '@suites/types.doubles';
+import type { ConstantValue, FinalValue } from '@suites/types.common';
 
 export type IdentifierToMockOrFinal = [
   Pick<ClassInjectable, 'identifier'> & { readonly metadata?: IdentifierMetadata },
   StubbedInstance<unknown> | FinalValue,
 ];
 
-export type IdentifierToFinal = [
-  ReturnType<typeof normalizeIdentifier>,
-  FinalValue,
-];
-
-export type IdentifierToMockImplWithCb = [
-  Pick<ClassInjectable, 'identifier'> & { readonly metadata?: IdentifierMetadata },
-  (stubFn: () => Stub<unknown, any[]>) => DeepPartial<unknown>,
-];
+export type IdentifierToFinal = [ReturnType<typeof normalizeIdentifier>, FinalValue];
 
 export interface DependencyContainer {
   resolve<TDependency = unknown>(
