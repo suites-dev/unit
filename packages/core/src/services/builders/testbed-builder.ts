@@ -1,4 +1,4 @@
-import type { AbstractType, FinalValue } from '@suites/types.common';
+import type { AbstractType } from '@suites/types.common';
 import { UnitErrorCode } from '@suites/types.common';
 import type { IdentifierMetadata, InjectableIdentifier } from '@suites/types.di';
 import type { UnitTestBed } from '../../types.js';
@@ -43,7 +43,7 @@ export interface TestBedBuilder<TClass> extends OverrideMethods<TestBedBuilder<T
 export type Override = {
   readonly identifier: InjectableIdentifier;
   readonly metadata: IdentifierMetadata | undefined;
-} & ({ readonly kind: 'mock' } | { readonly kind: 'final'; readonly value: FinalValue });
+} & ({ readonly kind: 'mock' } | { readonly kind: 'final'; readonly value: unknown });
 
 export class InvalidBuilderArgument extends TypeError {
   public readonly code = UnitErrorCode.INVALID_BUILDER_ARGUMENT;
@@ -68,7 +68,7 @@ export function overrideMethods<TBuilder>(
       requireIdentifier(identifier, 'mock');
       return next({ kind: 'mock', identifier, metadata });
     },
-    final(identifier: InjectableIdentifier, value: FinalValue, ...[metadata]: Qualifier) {
+    final(identifier: InjectableIdentifier, value: unknown, ...[metadata]: Qualifier) {
       requireIdentifier(identifier, 'final');
       if (arguments.length < 2) {
         throw new InvalidBuilderArgument('.final() requires an identifier and a value.');

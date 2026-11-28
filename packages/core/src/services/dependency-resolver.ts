@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { DependencyResolutionError, SuitesError, UnitErrorCode } from '@suites/types.common';
 import { stringifyIdentifier } from './functions.static.js';
-import type { AbstractType, FinalValue, Type } from '@suites/types.common';
-import type { MockFunction, StubbedInstance } from '@suites/types.doubles';
+import type { AbstractType, Type } from '@suites/types.common';
+import type { MockFunction } from '@suites/types.doubles';
 import type {
   ClassInjectable,
   DependencyInjectionAdapter,
@@ -27,7 +27,7 @@ export type ResolverOptions =
       readonly boundaries: CompositionBoundaryLookup;
     };
 
-type ResolvedDependency = Type | FinalValue | StubbedInstance<unknown>;
+type ResolvedDependency = IdentifierToMockOrFinal[1];
 type ResolvedBoundary = { value: ResolvedDependency };
 
 function validFailure(result: InspectionResult, target: Type): result is InspectionFailure {
@@ -175,7 +175,7 @@ export class DependencyResolver {
     metadata?: IdentifierMetadata
   ): ResolvedDependency {
     if (this.dependencyMap.has(identifier, metadata)) {
-      return this.dependencyMap.get(identifier, metadata) as ResolvedDependency;
+      return this.dependencyMap.get(identifier, metadata);
     }
 
     const boundary = this.resolveBoundary(identifier, metadata);
@@ -223,7 +223,7 @@ export class DependencyResolver {
     identifier: InjectableIdentifier = type
   ): ResolvedDependency {
     if (this.dependencyMap.has(identifier, metadata)) {
-      return this.dependencyMap.get(identifier, metadata) as ResolvedDependency;
+      return this.dependencyMap.get(identifier, metadata);
     }
 
     const tracksCycles = this.options.mode !== 'solitary';
