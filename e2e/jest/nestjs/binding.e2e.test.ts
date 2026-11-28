@@ -144,17 +144,11 @@ describe('v5 explicit token bindings', () => {
     const selector = TestBed.sociable(Subject);
     for (const mode of [selector.expose(Leaf), selector]) {
       const bound = mode.bind(REPOSITORY, Repository);
+      await expect(bound.mock<Repository>(REPOSITORY).compile()).rejects.toThrow(
+        /conflicting.*repository/i
+      );
       await expect(
-        bound
-          .mock<Repository>(REPOSITORY)
-          .impl((stub) => ({ read: stub() }))
-          .compile()
-      ).rejects.toThrow(/conflicting.*repository/i);
-      await expect(
-        bound
-          .mock<Repository>(REPOSITORY)
-          .final({ read: () => 'supplied' })
-          .compile()
+        bound.final<Repository>(REPOSITORY, { read: () => 'supplied' }).compile()
       ).rejects.toThrow(/conflicting.*repository/i);
     }
     expect(constructions).toBe(0);

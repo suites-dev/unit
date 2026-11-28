@@ -1,3 +1,4 @@
+import { mock } from '@suites/doubles.vitest';
 import 'reflect-metadata';
 import { beforeAll, describe, test, expect } from 'vitest';
 import type { UnitReference, Mocked } from '@suites/unit';
@@ -17,28 +18,20 @@ import {
 describe('Suites Vitest / InversifyJS E2E Test Ctor', () => {
   let unit: InversifyJSTestClass;
   let unitRef: UnitReference;
+  const testClassOne = mock<TestClassOne>();
 
   beforeAll(async () => {
+    testClassOne.foo.mockResolvedValue('foo-from-test');
+    testClassOne.bar.mockReturnValue('bar');
     const { unitRef: ref, unit: underTest } = await TestBed.solitary<InversifyJSTestClass>(
       InversifyJSTestClass
     )
-      .mock(TestClassOne)
-      .impl((stubFn) => ({
-        foo: stubFn().mockResolvedValue('foo-from-test'),
-        bar(): string {
-          return 'bar';
-        },
-      }))
-      .mock<Logger>('LOGGER')
-      .final({ log: () => 'baz-from-test' })
-      .mock('UNDEFINED')
-      .final({ method: () => 456 })
-      .mock<Bar>('BarToken', { named: 'someTarget' })
-      .final({})
-      .mock<string>('CONSTANT_VALUE')
-      .final('arbitrary-string')
-      .mock<TestClassFive>(SymbolToken)
-      .final({ doSomething: () => 'mocked' })
+      .final(TestClassOne, testClassOne)
+      .final<Logger>('LOGGER', { log: () => 'baz-from-test' })
+      .final('UNDEFINED', { method: () => 456 })
+      .final<Bar>('BarToken', {}, { named: 'someTarget' })
+      .final<string>('CONSTANT_VALUE', 'arbitrary-string')
+      .final<TestClassFive>(SymbolToken, { doSomething: () => 'mocked' })
       .compile();
 
     unitRef = ref;
@@ -52,7 +45,7 @@ describe('Suites Vitest / InversifyJS E2E Test Ctor', () => {
 
     test('then successfully resolve the dependencies of the tested classes', () => {
       expect(() => unitRef.get(TestClassTwo)).toBeDefined();
-      expect(() => unitRef.get(TestClassOne)).toBeDefined();
+      expect(() => unitRef.get(TestClassOne)).toThrow(/faked dependency/);
     });
 
     test('call the unit instance method', async () => {
@@ -65,14 +58,12 @@ describe('Suites Vitest / InversifyJS E2E Test Ctor', () => {
     });
 
     test('then do not return the actual reflected dependencies of the injectable class', () => {
-      expect(() => unitRef.get(TestClassOne)).not.toBeInstanceOf(TestClassOne);
+      expect(testClassOne).not.toBeInstanceOf(TestClassOne);
       expect(() => unitRef.get(TestClassTwo)).not.toBeInstanceOf(TestClassTwo);
       expect(() => unitRef.get(SymbolToken)).not.toBeInstanceOf(TestClassFive);
     });
 
     test('then mock the implementation of the dependencies', async () => {
-      const testClassOne: Mocked<TestClassOne> = unitRef.get(TestClassOne);
-
       // The original 'foo' method in TestClassOne return value should be changed
       // according to the passed flag; here, always return the same value
       // because we mock the implementation of foo permanently

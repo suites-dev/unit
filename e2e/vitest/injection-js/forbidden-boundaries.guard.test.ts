@@ -91,8 +91,7 @@ it('rejects a mock and forbidden declaration for the same requested identifier',
   const compilation = TestBed.sociable(Checkout)
 
     .forbid(Boundary)
-    .mock(Boundary)
-    .final({ read: () => 'mocked' })
+    .final(Boundary, { read: () => 'mocked' })
     .compile();
 
   await expect(compilation).rejects.toThrow(/conflicting.*Boundary/i);

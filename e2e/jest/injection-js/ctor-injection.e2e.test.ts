@@ -46,8 +46,8 @@ describe('published InjectionJS adapter', () => {
 
       .forbid(TOKEN)
       .mock<Repository>(OTHER)
-      .impl((stub) => ({ find: stub().mockReturnValue('replica') }))
       .compile();
+    unitRef.get<Repository>(OTHER).find.mockReturnValue('replica');
 
     expect(unit.other.find()).toBe('replica');
     expect(unitRef.get<Repository>(OTHER).find).toHaveBeenCalledTimes(1);
@@ -56,10 +56,8 @@ describe('published InjectionJS adapter', () => {
 
   it('distinguishes finalized and mocked tokens with identical descriptions', async () => {
     const { unit, unitRef } = await TestBed.solitary(Service)
-      .mock<Repository>(TOKEN)
-      .final({ find: () => 'final' })
-      .mock<string>(CONFIG)
-      .final('test')
+      .final<Repository>(TOKEN, { find: () => 'final' })
+      .final<string>(CONFIG, 'test')
       .compile();
     expect(unit.token.find()).toBe('final');
     expect(unit.other).toBe(unitRef.get<Repository>(OTHER));
@@ -72,8 +70,7 @@ describe('published InjectionJS adapter', () => {
       constructor(@Optional() @Inject(TOKEN) readonly repository: Repository | null) {}
     }
     const { unit } = await TestBed.solitary(OptionalService)
-      .mock<Repository | null>(TOKEN)
-      .final(null)
+      .final<Repository | null>(TOKEN, null)
       .compile();
     expect(unit.repository).toBeNull();
   });
@@ -81,10 +78,9 @@ describe('published InjectionJS adapter', () => {
   it('mocks class, string, symbol and InjectionToken dependencies', async () => {
     const { unit, unitRef } = await TestBed.solitary(Service)
       .mock<Repository>(TOKEN)
-      .impl((stub) => ({ find: stub().mockReturnValue('mock') }))
-      .mock<string>(CONFIG)
-      .final('test')
+      .final<string>(CONFIG, 'test')
       .compile();
+    unitRef.get<Repository>(TOKEN).find.mockReturnValue('mock');
     const repository: Mocked<Repository> = unitRef.get(Repository);
     repository.find.mockReturnValue('class mock');
     expect(unit.repository.find()).toBe('class mock');
@@ -150,12 +146,12 @@ describe('published InjectionJS adapter', () => {
 // This function is checked by tsc without executing the intentionally invalid calls.
 function checkPublicTypes() {
   const builder = TestBed.solitary(Service);
-  builder.mock<Repository>(TOKEN).impl((stub) => ({ find: stub().mockReturnValue('ok') }));
+  builder.mock<Repository>(TOKEN);
   // @ts-expect-error arbitrary object tokens are not registered
   builder.mock({});
   // @ts-expect-error InjectionJS has no identifier metadata
   builder.mock(TOKEN, { tag: 'production' });
   // @ts-expect-error a string token cannot be finalized with a number
-  builder.mock<string>(CONFIG).final(42);
+  builder.final<string>(CONFIG, 42);
 }
 void checkPublicTypes;

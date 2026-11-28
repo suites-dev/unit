@@ -55,20 +55,15 @@ describe('abstract class dependency tokens', () => {
 
   it('accepts a concrete implementation for an abstract token', async () => {
     const supplied = new MockHost('singapore');
-    const { unit, unitRef } = await TestBed.solitary(Repository)
-      .mock(Host)
-      .final(supplied)
-      .compile();
+    const { unit, unitRef } = await TestBed.solitary(Repository).final(Host, supplied).compile();
     expect(unit.host).toBe(supplied);
     expect(unit.readRegion()).toBe('singapore');
     expect(() => unitRef.get(Host)).toThrow(/faked dependency/);
   });
 
   it('infers the abstract dependency when configuring an implementation', async () => {
-    const { unit, unitRef } = await TestBed.solitary(Repository)
-      .mock(Host)
-      .impl((stub) => ({ region: stub().mockReturnValue('singapore') }))
-      .compile();
+    const { unit, unitRef } = await TestBed.solitary(Repository).mock(Host).compile();
+    unitRef.get(Host).region.mockReturnValue('singapore');
     const host = unitRef.get(Host);
     expect(unit.readRegion()).toBe('singapore');
     host.region.mockReturnValue('london');
@@ -79,7 +74,6 @@ describe('abstract class dependency tokens', () => {
     const { unit, unitRef } = await TestBed.sociable(Service)
       .expose(Repository)
       .mock(Host)
-      .impl((stub) => ({ region: stub() }))
       .compile();
     unitRef.get(Host).region.mockReturnValue('singapore');
     expect(unit.repository).toBeInstanceOf(Repository);
@@ -104,11 +98,9 @@ describe('abstract class dependency tokens', () => {
       TestBed.sociable(Host);
       // @ts-expect-error Exposed classes must be concrete.
       TestBed.sociable(Service).expose(Host);
-      const override = TestBed.solitary(Repository).mock(Host);
+      const builder = TestBed.solitary(Repository);
       // @ts-expect-error Final overrides infer Host and reject unrelated properties.
-      override.final({ unknownMethod: () => 42 });
-      // @ts-expect-error Implementation callbacks infer Host and reject unrelated properties.
-      override.impl(() => ({ unknownMethod: () => 42 }));
+      builder.final(Host, { unknownMethod: () => 42 });
     };
     expect(checkTypes).toBeDefined();
   });
@@ -122,17 +114,17 @@ class NamedRepository {
 it('supports Inversify metadata with abstract tokens', async () => {
   const { unit, unitRef } = await TestBed.solitary(NamedRepository)
     .mock(Host, { named: 'primary' })
-    .impl((stub) => ({ region: stub().mockReturnValue('singapore') }))
     .compile();
+  unitRef.get(Host, { named: 'primary' }).region.mockReturnValue('singapore');
   const host = unitRef.get(Host, { named: 'primary' });
   expect(unit.host).toBe(host);
   expect(host.region()).toBe('singapore');
   const checkTypes = () => {
     // @ts-expect-error Abstract-token metadata lookups still infer Host.region's return type.
     host.region.mockReturnValue(42);
-    const override = TestBed.solitary(NamedRepository).mock(Host, { named: 'primary' });
+    const builder = TestBed.solitary(NamedRepository);
     // @ts-expect-error Abstract-token metadata overrides still infer Host members.
-    override.final({ unknownMethod: () => 42 });
+    builder.final(Host, { unknownMethod: () => 42 }, { named: 'primary' });
   };
   expect(checkTypes).toBeDefined();
 });
