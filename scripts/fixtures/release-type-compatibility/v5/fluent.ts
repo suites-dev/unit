@@ -19,7 +19,6 @@ const selective = TestBed.sociable(Subject)
   .mock(Service)
   .impl((stub) => ({ read: stub().mockReturnValue('yes') }));
 const composed = TestBed.sociable(Subject)
-  .compose()
   .mock(Service)
   .final({ read: () => 'yes' });
 
@@ -43,9 +42,8 @@ declare module '@suites/types.di' {
 
 declare const token: ServiceToken<Service>;
 const initial = TestBed.sociable(Subject);
-// @ts-expect-error A mode must be selected before configuring a binding.
 initial.bind(token, Service);
-for (const mode of [initial.expose(Service), initial.compose()]) {
+for (const mode of [initial.expose(Service), initial]) {
   mode
     .bind(token, Service)
     .mock(token)

@@ -66,18 +66,13 @@ export class TestBed {
   }
 
   /**
-   * Creates a test environment that selectively uses real implementations alongside mocks.
-   *
-   * In sociable mode, you explicitly choose which dependencies run real code.
-   * Undeclared dependencies remain guarded until intentionally configured. This allows to:
-   * - Test interactions between multiple real components
-   * - Catch integration bugs while maintaining test speed
-   * - Validate business logic flows across boundaries
-   * - Keep external I/O dependencies behind explicit test boundaries
+   * Creates a test environment that recursively constructs adapter-recognized collaborators.
+   * Call `.expose(...classes)` before configuring dependencies to select a finite set of
+   * real collaborators. Accessing an undeclared dependency outside that set triggers a guard.
    *
    * @template TClass The type of the class under test
    * @param targetClass - The class constructor to test with selective real dependencies
-   * @returns A selector offering `.expose(...classes)` for selected collaborators and `.compose()` for recursive construction
+   * @returns A sociable builder with recursive construction by default
    *
    * @example
    * ```ts

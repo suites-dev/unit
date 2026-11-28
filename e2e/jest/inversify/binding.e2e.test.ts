@@ -60,7 +60,6 @@ describe('v5 explicit token bindings', () => {
     }
 
     const { unit } = await TestBed.sociable(QualifiedRoot)
-
       .bind(REPOSITORY, Repository)
       .compile();
     expect(unit.primary).toBe(unit.repeated);

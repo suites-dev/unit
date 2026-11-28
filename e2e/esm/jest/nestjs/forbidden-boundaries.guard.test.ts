@@ -96,14 +96,14 @@ it('stops property traversal before constructing an unused forbidden boundary', 
 });
 
 const assertExposureAndCompositionAreMutuallyExclusive = (): void => {
-  // @ts-expect-error forbidding dependencies requires recursive composition
-  TestBed.sociable(Checkout).forbid(Boundary);
+  // @ts-expect-error Selective tests cannot declare forbidden boundaries.
+  TestBed.sociable(Checkout).expose(Boundary).forbid(Boundary);
 
   const selective = TestBed.sociable(Checkout).expose(Boundary);
   // @ts-expect-error selective exposure cannot switch to recursive composition
   selective.compose();
 
-  const composed = TestBed.sociable(Checkout);
+  const composed = TestBed.sociable(Checkout).forbid(Boundary);
   // @ts-expect-error recursive composition cannot switch to selective exposure
   composed.expose(Boundary);
 };
@@ -112,12 +112,10 @@ void assertExposureAndCompositionAreMutuallyExclusive;
 it('rejects binding and forbidding the same token in either order', async () => {
   const token = Symbol('forbidden boundary');
   const boundFirst = TestBed.sociable(Checkout)
-
     .bind(token, Boundary)
     .forbid(token)
     .compile();
   const forbiddenFirst = TestBed.sociable(Checkout)
-
     .forbid(token)
     .bind(token, Boundary)
     .compile();
