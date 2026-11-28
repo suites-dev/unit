@@ -1,5 +1,4 @@
-import type { IdentifierMetadata, InjectableIdentifier } from '@suites/types.di';
-import type { Type, AbstractType } from '@suites/types.common';
+import type { Type } from '@suites/types.common';
 import type { StubbedInstance } from '@suites/types.doubles';
 import type {
   TestBedBuilder as TestBedBuilderCore,
@@ -63,120 +62,7 @@ export interface SolitaryTestBedBuilder<TClass> extends TestBedBuilder<TClass> {
  * expect(mockLogger.log).toHaveBeenCalled();
  * ```
  */
-export interface UnitReference extends UnitReferenceCore {
-  /**
-   * Retrieves a reference to the mocked object of a dependency corresponding to its type identifier.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param type - The type representing the dependency.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked object corresponding to the provided type identifier.
-   */
-  get<TDependency>(type: AbstractType<TDependency>): StubbedInstance<TDependency>;
-
-  /**
-   * Retrieves a reference to the mocked object of a dependency corresponding to its type identifier
-   * and metadata object.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param type - The type representing the dependency.
-   * @param identifierMetadata - A metadata object that corresponds to the type identifier.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked object corresponding to the provided
-   * symbol-based token.
-   */
-  get<TDependency>(
-    type: AbstractType<TDependency>,
-    identifierMetadata: IdentifierMetadata
-  ): StubbedInstance<TDependency>;
-
-  /**
-   * Retrieves a reference to the mocked object of a dependency corresponding to a string-based token.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param token - The string-based token representing the dependency.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked object corresponding to the provided string-based token.
-   */
-  get<TDependency>(token: string): StubbedInstance<TDependency>;
-
-  /**
-   * Retrieves a reference to the mocked object of a dependency corresponding to a string-based
-   * token and an identifier metadata object.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param token - The symbol-based token representing the dependency.
-   * @param identifierMetadata - An accompanying metadata object for the token identifier.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked object corresponding to the provided
-   * symbol-based token.
-   */
-  get<TDependency>(
-    token: string,
-    identifierMetadata: IdentifierMetadata
-  ): StubbedInstance<TDependency>;
-
-  /**
-   * Retrieves a reference to the mocked object of a dependency corresponding to a symbol-based token.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param token - The symbol-based token representing the dependency.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked object corresponding to the provided symbol-based token.
-   */
-  get<TDependency>(token: symbol): StubbedInstance<TDependency>;
-
-  /**
-   * Retrieves a reference to the mocked object of a dependency corresponding to a symbol-based
-   * token and an identifier metadata object.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param token - The symbol-based token representing the dependency.
-   * @param identifierMetadata - An accompanying metadata object for the token identifier.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked object corresponding to the provided symbol-based token.
-   */
-  get<TDependency>(
-    token: symbol,
-    identifierMetadata: IdentifierMetadata
-  ): StubbedInstance<TDependency>;
-
-  /**
-   * Retrieves a mocked dependency by its type, string, or symbol token with optional metadata.
-   *
-   * This method provides flexibility in retrieving dependencies by allowing various identifier types.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param identifier - The token representing the dependency. It can be of type `AbstractType<TDependency>`, `string`, or `symbol`.
-   * @param identifierMetadata - A corresponding metadata object for the token identifier.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked instance corresponding to the provided identifier and metadata.
-   */
-  get<TDependency>(
-    identifier: InjectableIdentifier<TDependency>,
-    identifierMetadata?: IdentifierMetadata
-  ): StubbedInstance<TDependency>;
-
-  /**
-   * Retrieves a mocked dependency by its type, string, or symbol token.
-   *
-   * This method provides flexibility in retrieving dependencies by allowing various identifier types.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being retrieved.
-   * @param identifier - The token representing the dependency. It can be of type `AbstractType<TDependency>`, `string`, or `symbol`.
-   * @throws {@link DependencyResolutionError} If the dependency is not found.
-   * @returns The mocked instance corresponding to the provided identifier.
-   */
-  get<TDependency>(identifier: InjectableIdentifier<TDependency>): StubbedInstance<TDependency>;
-}
+export interface UnitReference extends UnitReferenceCore {}
 
 /**
  * A factory interface for creating UnitTestBed instances for testing classes.
