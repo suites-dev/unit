@@ -74,14 +74,14 @@ beforeEach(() => {
 });
 
 it('stops constructor traversal before constructing an unused forbidden boundary', async () => {
-  const { unit } = await TestBed.sociable(Checkout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(Checkout).forbid(Boundary).compile();
 
   expect(unit.safe()).toBe('safe');
   expect(Boundary.constructed).toBe(0);
 });
 
 it('keeps an InjectionToken boundary distinct from its implementation class', async () => {
-  const { unit } = await TestBed.sociable(TokenCheckout).compose().forbid(AUDIT).compile();
+  const { unit } = await TestBed.sociable(TokenCheckout).forbid(AUDIT).compile();
 
   expect(unit.safe()).toBe('safe');
   expect(Boundary.constructed).toBe(0);
@@ -95,7 +95,7 @@ const assertExposureAndCompositionAreMutuallyExclusive = (): void => {
   // @ts-expect-error selective exposure cannot switch to recursive composition
   selective.compose();
 
-  const composed = TestBed.sociable(Checkout).compose();
+  const composed = TestBed.sociable(Checkout);
   // @ts-expect-error recursive composition cannot switch to selective exposure
   composed.expose(Boundary);
 };
@@ -104,12 +104,12 @@ void assertExposureAndCompositionAreMutuallyExclusive;
 it('rejects binding and forbidding the same token in either order', async () => {
   const token = Symbol('forbidden boundary');
   const boundFirst = TestBed.sociable(Checkout)
-    .compose()
+
     .bind(token, Boundary)
     .forbid(token)
     .compile();
   const forbiddenFirst = TestBed.sociable(Checkout)
-    .compose()
+
     .forbid(token)
     .bind(token, Boundary)
     .compile();
@@ -119,7 +119,7 @@ it('rejects binding and forbidding the same token in either order', async () => 
 });
 
 it('fails when a caught constructor-injected forbidden boundary is accessed', async () => {
-  const { unit } = await TestBed.sociable(Checkout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(Checkout).forbid(Boundary).compile();
 
   catchBoundary(
     unit.read.bind(unit),
@@ -129,7 +129,7 @@ it('fails when a caught constructor-injected forbidden boundary is accessed', as
 });
 
 it('fails when a caught token forbidden boundary is accessed', async () => {
-  const { unit } = await TestBed.sociable(TokenCheckout).compose().forbid(AUDIT).compile();
+  const { unit } = await TestBed.sociable(TokenCheckout).forbid(AUDIT).compile();
 
   catchBoundary(
     unit.read.bind(unit),

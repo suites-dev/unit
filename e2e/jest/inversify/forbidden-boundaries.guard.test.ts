@@ -93,14 +93,14 @@ beforeEach(() => {
 });
 
 it('stops constructor traversal before constructing an unused forbidden boundary', async () => {
-  const { unit } = await TestBed.sociable(Checkout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(Checkout).forbid(Boundary).compile();
 
   expect(unit.safe()).toBe('safe');
   expect(Boundary.constructed).toBe(0);
 });
 
 it('stops property traversal before constructing an unused forbidden boundary', async () => {
-  const { unit } = await TestBed.sociable(PropertyCheckout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(PropertyCheckout).forbid(Boundary).compile();
 
   expect(unit.safe()).toBe('safe');
   expect(Boundary.constructed).toBe(0);
@@ -108,7 +108,7 @@ it('stops property traversal before constructing an unused forbidden boundary', 
 
 it('rejects a mock and forbidden declaration for the same requested identifier', async () => {
   const compilation = TestBed.sociable(Checkout)
-    .compose()
+
     .forbid(Boundary)
     .mock(Boundary)
     .final({ read: () => 'mocked' })
@@ -120,12 +120,12 @@ it('rejects a mock and forbidden declaration for the same requested identifier',
 it('rejects binding and forbidding the same token in either order', async () => {
   const token = Symbol('forbidden boundary');
   const boundFirst = TestBed.sociable(Checkout)
-    .compose()
+
     .bind(token, Boundary)
     .forbid(token)
     .compile();
   const forbiddenFirst = TestBed.sociable(Checkout)
-    .compose()
+
     .forbid(token)
     .bind(token, Boundary)
     .compile();
@@ -142,21 +142,21 @@ const assertExposureAndCompositionAreMutuallyExclusive = (): void => {
   // @ts-expect-error selective exposure cannot switch to recursive composition
   selective.compose();
 
-  const composed = TestBed.sociable(Checkout).compose();
+  const composed = TestBed.sociable(Checkout);
   // @ts-expect-error recursive composition cannot switch to selective exposure
   composed.expose(Boundary);
 };
 void assertExposureAndCompositionAreMutuallyExclusive;
 
 it('keeps a string token boundary distinct from its implementation class', async () => {
-  const { unit } = await TestBed.sociable(TokenCheckout).compose().forbid('AUDIT').compile();
+  const { unit } = await TestBed.sociable(TokenCheckout).forbid('AUDIT').compile();
 
   expect(unit.safe()).toBe('safe');
   expect(Boundary.constructed).toBe(0);
 });
 
 it('fails when a caught constructor-injected forbidden boundary is accessed', async () => {
-  const { unit } = await TestBed.sociable(Checkout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(Checkout).forbid(Boundary).compile();
 
   expectForbidden(
     unit.read.bind(unit),
@@ -167,7 +167,7 @@ it('fails when a caught constructor-injected forbidden boundary is accessed', as
 });
 
 it('fails when a caught property-injected forbidden boundary is accessed', async () => {
-  const { unit } = await TestBed.sociable(PropertyCheckout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(PropertyCheckout).forbid(Boundary).compile();
 
   expectForbidden(
     unit.read.bind(unit),
@@ -178,7 +178,7 @@ it('fails when a caught property-injected forbidden boundary is accessed', async
 });
 
 it('fails when a caught token forbidden boundary is accessed', async () => {
-  const { unit } = await TestBed.sociable(TokenCheckout).compose().forbid('AUDIT').compile();
+  const { unit } = await TestBed.sociable(TokenCheckout).forbid('AUDIT').compile();
 
   expectForbidden(
     unit.read.bind(unit),
@@ -201,7 +201,7 @@ it('records caught access to an undeclared qualified token', async () => {
     constructor(@inject('PAYMENTS') @tagged('region', region) readonly payments: Boundary) {}
   }
 
-  const { unit } = await TestBed.sociable(PaymentCheckout).compose().compile();
+  const { unit } = await TestBed.sociable(PaymentCheckout).compile();
 
   expect(() => unit.payments.read()).toThrow();
 });

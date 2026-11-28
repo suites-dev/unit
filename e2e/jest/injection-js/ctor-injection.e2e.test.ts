@@ -43,7 +43,7 @@ class Service {
 describe('published InjectionJS adapter', () => {
   it('keeps a forbidden InjectionToken separate from a mock with the same description', async () => {
     const { unit, unitRef } = await TestBed.sociable(Service)
-      .compose()
+
       .forbid(TOKEN)
       .mock<Repository>(OTHER)
       .impl((stub) => ({ find: stub().mockReturnValue('replica') }))

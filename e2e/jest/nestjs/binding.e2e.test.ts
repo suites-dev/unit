@@ -91,20 +91,20 @@ describe('v5 explicit token bindings', () => {
       // @ts-expect-error A class-token implementation must satisfy the token type.
       TestBed.sociable(Root).expose(Leaf).bind(Repository, Leaf);
       // @ts-expect-error A symbol binding is checked when its value type is explicit.
-      TestBed.sociable(Root).compose().bind<Repository>(REPOSITORY, Leaf);
+      TestBed.sociable(Root).bind<Repository>(REPOSITORY, Leaf);
     };
     expect(typeChecks).toBeDefined();
   });
 
   it('recursively constructs the dependencies of a bound repository in composed mode', async () => {
-    const { unit } = await TestBed.sociable(Root).compose().bind(REPOSITORY, Repository).compile();
+    const { unit } = await TestBed.sociable(Root).bind(REPOSITORY, Repository).compile();
     expect(unit.repository.leaf).toBeInstanceOf(Leaf);
     expect(unit.read()).toBe('live:value');
   });
 
   it('does not alias distinct tokens that share an implementation', async () => {
     const { unit } = await TestBed.sociable(IdentityRoot)
-      .compose()
+
       .bind(REPOSITORY, Repository)
       .bind(SECONDARY_REPOSITORY, Repository)
       .compile();
@@ -116,12 +116,12 @@ describe('v5 explicit token bindings', () => {
 
   it('supports string, abstract-class, and property token bindings', async () => {
     const tokenKinds = await TestBed.sociable(TokenKindsRoot)
-      .compose()
+
       .bind('repository', PortRepository)
       .bind(RepositoryPort, PortRepository)
       .compile();
     const property = await TestBed.sociable(PropertyRoot)
-      .compose()
+
       .bind(REPOSITORY, Repository)
       .compile();
 
@@ -142,7 +142,7 @@ describe('v5 explicit token bindings', () => {
       }
     }
     const selector = TestBed.sociable(Subject);
-    for (const mode of [selector.expose(Leaf), selector.compose()]) {
+    for (const mode of [selector.expose(Leaf), selector]) {
       const bound = mode.bind(REPOSITORY, Repository);
       await expect(
         bound

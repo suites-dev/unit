@@ -38,9 +38,9 @@ class EmptyLeafRoot {
   ) {}
 }
 
-describe('v5 opt-in composition', () => {
+describe('default sociable composition', () => {
   it('constructs the discovered class graph recursively', async () => {
-    const { unit, unitRef } = await TestBed.sociable(Service).compose().compile();
+    const { unit, unitRef } = await TestBed.sociable(Service).compile();
     expect(unit.repository).toBeInstanceOf(Repository);
     expect(unit.repository.leaf).toBeInstanceOf(Leaf);
     expect(unit.read()).toBe('live:value');
@@ -49,8 +49,8 @@ describe('v5 opt-in composition', () => {
     const typedSubject: Service = unit;
     // @ts-expect-error Composition preserves the subject type.
     const invalidSubject: { missingMethod(): void } = unit;
-    // @ts-expect-error Composition belongs to sociable builders only.
-    const invalidBuilder = TestBed.solitary(Service).compose;
+    // @ts-expect-error Selective exposure belongs to sociable builders only.
+    const invalidBuilder = TestBed.solitary(Service).expose;
     expect(typedSubject).toBe(unit);
     expect(invalidSubject).toBe(unit);
     expect(invalidBuilder).toBeUndefined();
@@ -58,7 +58,7 @@ describe('v5 opt-in composition', () => {
 
   it('keeps variadic selective exposure separate from composed overrides', async () => {
     const selective = TestBed.sociable(EmptyLeafRoot).expose(EmptyLeaf, AnotherEmptyLeaf);
-    const composed = TestBed.sociable(Service).compose();
+    const composed = TestBed.sociable(Service);
     const exposed = await selective.compile();
     const overridden = await composed
       .mock(Leaf)
@@ -68,8 +68,8 @@ describe('v5 opt-in composition', () => {
     expect(selective.expose).toBeUndefined();
     // @ts-expect-error Selective mode excludes recursive composition.
     const invalidCompose = selective.compose;
-    // @ts-expect-error Composed mode excludes selective exposure.
-    const invalidExpose = composed.expose;
+    // @ts-expect-error Choose selective exposure before declaring a boundary.
+    const invalidExpose = composed.forbid(Leaf).expose;
     expect(invalidCompose).toBeUndefined();
     expect(invalidExpose).toBeUndefined();
     expect(() => {
@@ -84,15 +84,14 @@ describe('v5 opt-in composition', () => {
     expect(overridden.unitRef.get(Leaf).prefix).toHaveBeenCalledTimes(1);
   });
 
-  it('requires mode selection before configuring or compiling', () => {
-    const selector = TestBed.sociable(Service);
-    // @ts-expect-error Choose expose or compose before compiling.
-    expect(selector.compile).toBeUndefined();
-    // @ts-expect-error Choose a mode before declaring a mock.
-    expect(selector.mock).toBeUndefined();
-    // @ts-expect-error Bindings belong to a selected mode.
-    expect(selector.bind).toBeUndefined();
-    // @ts-expect-error Forbidden boundaries belong to composed tests.
-    expect(selector.forbid).toBeUndefined();
+  it('offers composition boundaries and selective exposure on a new sociable builder', () => {
+    const builder = TestBed.sociable(Service);
+    expect(typeof builder.compile).toBe('function');
+    expect(typeof builder.mock).toBe('function');
+    expect(typeof builder.bind).toBe('function');
+    expect(typeof builder.forbid).toBe('function');
+    expect(typeof builder.expose).toBe('function');
+    // @ts-expect-error Recursive composition is the default.
+    expect(builder.compose).toBeUndefined();
   });
 });
