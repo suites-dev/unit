@@ -24,7 +24,7 @@ describe('sociable declaration validation', () => {
 
   it('rejects unreachable mocks, finals, bindings and exposures when compiling', async () => {
     const configure = jest.fn(() => ({}));
-    for (const mode of [selector().expose(Leaf), selector().compose()]) {
+    for (const mode of [selector().expose(Leaf), selector()]) {
       for (const declaration of [
         mode.mock(PORT, { named: 'absent' }).impl(configure),
         mode.mock(OTHER).final({}),
@@ -45,7 +45,7 @@ describe('sociable declaration validation', () => {
 
   it('rejects two overrides that match the same qualified request before calling a factory', async () => {
     const configure = jest.fn(() => ({}));
-    for (const mode of [selector().expose(Leaf), selector().compose()]) {
+    for (const mode of [selector().expose(Leaf), selector()]) {
       const primary = mode.mock(PORT, { named: 'primary' }).impl(configure);
       await expect(
         primary.mock(PORT, { named: 'primary' }).final({}).compile()
@@ -57,7 +57,7 @@ describe('sociable declaration validation', () => {
   });
 
   it('accepts distinct qualifiers and repeated identical declarations, even if a test never uses a dependency', async () => {
-    const current = selector().compose().forbid(OTHER).forbid(OTHER);
+    const current = selector().forbid(OTHER).forbid(OTHER);
     const primary = {};
     const secondary = {};
     const { unit } = await current
@@ -73,7 +73,7 @@ describe('sociable declaration validation', () => {
 
   it('rejects invalid builder arguments at the call site', () => {
     const initial = selector();
-    const composed = initial.compose();
+    const composed = initial;
     for (const invoke of [
       () => Reflect.apply(initial.expose, initial, [Leaf, undefined]),
       () => Reflect.apply(composed.forbid, composed, [Leaf, null]),

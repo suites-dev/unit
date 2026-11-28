@@ -44,7 +44,7 @@ describe('v5 explicit token bindings', () => {
   });
 
   it('recursively constructs the dependencies of a bound repository in composed mode', async () => {
-    const { unit } = await TestBed.sociable(Root).compose().bind(REPOSITORY, Repository).compile();
+    const { unit } = await TestBed.sociable(Root).bind(REPOSITORY, Repository).compile();
     expect(unit.repository.leaf).toBeInstanceOf(Leaf);
     expect(unit.read()).toBe('live:value');
   });

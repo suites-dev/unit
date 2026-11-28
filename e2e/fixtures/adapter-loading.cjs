@@ -5,7 +5,7 @@ module.exports = async function verify(TestBed, scenario, packageName) {
   globalThis.adapterInitializations = 0;
   class Subject {}
   TestBed.sociable(Subject);
-  const builders = [TestBed.solitary(Subject), TestBed.sociable(Subject).compose()];
+  const builders = [TestBed.solitary(Subject), TestBed.sociable(Subject)];
   // A consumer can configure a builder and compile on a later turn.
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(globalThis.adapterInitializations, 0, 'An uncompiled builder initialized an adapter');

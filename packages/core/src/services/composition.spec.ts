@@ -100,7 +100,7 @@ afterEach(() => {
   Reflect.deleteProperty(global, dependencyVerificationKey);
 });
 
-describe('opt-in composition', () => {
+describe('default sociable composition', () => {
   it('preserves implicit mocking when composition is not selected', () => {
     const instance = resolver().instantiateClass(Service) as Service;
     expect(instance.repository).not.toBeInstanceOf(Repository);
@@ -342,7 +342,7 @@ describe('opt-in composition', () => {
     const fresh = () => createBuilder(BoundRoot, currentAdapter);
 
     const selective = fresh().expose(Client);
-    const composed = fresh().compose();
+    const composed = fresh();
     const exposed = await selective.bind(token, Repository).compile();
     const recursive = await composed.bind(token, Repository).compile();
     for (const result of [exposed, recursive]) {
@@ -370,7 +370,6 @@ describe('opt-in composition', () => {
     ]);
 
     const { unit } = await createBuilder(BoundRoot, currentAdapter)
-      .compose()
       .bind(first, Repository)
       .bind(second, Repository)
       .compile();
@@ -398,7 +397,7 @@ describe('opt-in composition', () => {
       [BoundRepository, []],
     ]);
     const selector = createBuilder(BoundRoot, currentAdapter);
-    for (const mode of [selector.expose(BoundRepository), selector.compose()]) {
+    for (const mode of [selector.expose(BoundRepository), selector]) {
       const bound = mode.bind(token, BoundRepository);
       const declarations = [
         bound.mock(token).impl(configureMock),
@@ -432,7 +431,7 @@ describe('opt-in composition', () => {
       fresh().expose(Client).bind(token, Repository).bind(token, AlternativeRepository).compile()
     ).rejects.toThrow(/Conflicting bindings.*repository/);
     await expect(
-      fresh().compose().bind(token, Repository).bind(token, AlternativeRepository).compile()
+      fresh().bind(token, Repository).bind(token, AlternativeRepository).compile()
     ).rejects.toThrow(/Conflicting bindings.*repository/);
     const base = fresh().expose(Client).bind(token, Repository);
     const conflicting = base.bind(token, AlternativeRepository);
@@ -441,7 +440,7 @@ describe('opt-in composition', () => {
   });
 
   it('rejects a binding without a runtime implementation', () => {
-    const current = builder().compose();
+    const current = builder();
     expect(() => Reflect.apply(current.bind, current, ['repository', undefined])).toThrow(
       'requires a concrete implementation'
     );
@@ -470,7 +469,7 @@ describe('opt-in composition', () => {
   });
 
   it('keeps independently configured branches of one composed builder isolated', async () => {
-    const composed = builder().compose();
+    const composed = builder();
     const one = composed.mock(Client).final({ read: () => 'one' });
     const two = composed.mock(Client).impl(() => ({ read: () => 'two' }));
 
@@ -485,7 +484,7 @@ describe('opt-in composition', () => {
   });
 
   it('rejects duplicate overrides for the same identifier and qualifier in both modes', async () => {
-    for (const selected of [builder().expose(Repository), builder().compose()]) {
+    for (const selected of [builder().expose(Repository), builder()]) {
       const mock = jest.fn(() => ({ read: () => 'implemented' }));
       const firstMock = selected.mock(Client).impl(mock);
       const firstFinal = selected.mock(Client).final({ read: () => 'final' });
@@ -513,7 +512,7 @@ describe('opt-in composition', () => {
       registry([[Root, [parameter(Client, primary), parameter(Client, secondary)]]])
     );
     const fallback = { read: () => 'fallback' };
-    for (const mode of [selector.expose(Client), selector.compose().mock(Client).final(fallback)]) {
+    for (const mode of [selector.expose(Client), selector.mock(Client).final(fallback)]) {
       const { unit, unitRef } = await mode
         .mock(Client, secondary)
         .impl(() => ({ read: () => 'secondary' }))
@@ -534,7 +533,7 @@ describe('opt-in composition', () => {
     const selector = createBuilder(
       Root,
       registry([[Root, [parameter(Client, primary), parameter(Client, secondary)]]])
-    ).compose();
+    );
     const create = jest.fn(() => ({ read: () => 'test' }));
     const configured = selector.mock(Client).impl(create);
     const first = await configured.compile();
@@ -555,12 +554,10 @@ describe('opt-in composition', () => {
 
   it('retains composed mode through both override forms', async () => {
     const implemented = await builder()
-      .compose()
       .mock(Client)
       .impl(() => ({ read: () => 'implemented' }))
       .compile();
     const finalized = await builder()
-      .compose()
       .mock(Client)
       .final({ read: () => 'final' })
       .compile();
@@ -569,19 +566,6 @@ describe('opt-in composition', () => {
     expect(implemented.unit.repository.client.read()).toBe('implemented');
     expect(finalized.unit.repository).toBeInstanceOf(Repository);
     expect(finalized.unit.repository.client.read()).toBe('final');
-  });
-
-  it('offers only mode selection on the initial builder', () => {
-    const selector = builder();
-    expect(Object.getOwnPropertyNames(Object.getPrototypeOf(selector)).sort()).toEqual([
-      'compose',
-      'constructor',
-      'expose',
-    ]);
-    expect('compile' in selector).toBe(false);
-    expect('mock' in selector).toBe(false);
-    expect('bind' in selector).toBe(false);
-    expect('forbid' in selector).toBe(false);
   });
 
   it('keeps variadic selective exposure mutually exclusive with composition', async () => {
@@ -610,7 +594,7 @@ describe('opt-in composition', () => {
       );
 
     const selective = createBuilder().expose(EmptyLeaf, AnotherEmptyLeaf);
-    const composed = createBuilder().compose();
+    const composed = createBuilder().forbid('unused');
     const exposed = await selective.compile();
 
     expect('compose' in selective).toBe(false);
@@ -629,25 +613,25 @@ describe('opt-in composition', () => {
   it('requires composed mode to forbid at least one dependency', () => {
     expect(() => {
       // @ts-expect-error A forbidden boundary requires at least one identifier.
-      builder().compose().forbid();
+      builder().forbid();
     }).toThrow('A forbidden composition boundary requires at least one identifier');
   });
 
   it('rejects retrieving recursively composed real dependencies', async () => {
-    const { unitRef } = await builder().compose().compile();
+    const { unitRef } = await builder().compile();
     expect(() => unitRef.get(Repository)).toThrow('exposed dependency');
     expect(() => unitRef.get(Client)).toThrow('exposed dependency');
   });
 
   it('injects an unused forbidden boundary without constructing through it', async () => {
-    const { unit, unitRef } = await builder().compose().forbid(Client).compile();
+    const { unit, unitRef } = await builder().forbid(Client).compile();
 
     expect(unit.repository).toBeInstanceOf(Repository);
     expect(() => unitRef.get(Client)).toThrow('guarded dependency');
   });
 
   it('keeps forbidden boundaries on the branch that declares them', async () => {
-    const composed = builder().compose();
+    const composed = builder();
     const forbidden = composed.forbid(Client);
     const mocked = composed.mock(Client).final({ read: () => 'replacement' });
     const [original, blocked, replaced] = await Promise.all([
@@ -662,7 +646,7 @@ describe('opt-in composition', () => {
   });
 
   it('throws an actionable dependency-path error when a forbidden boundary is used', async () => {
-    const { unit } = await builder().compose().forbid(Client).compile();
+    const { unit } = await builder().forbid(Client).compile();
 
     let caught: unknown;
     try {
@@ -679,19 +663,16 @@ describe('opt-in composition', () => {
 
   it('rejects conflicting mock and final declarations at compile time', async () => {
     const mocked = builder()
-      .compose()
       .forbid(Client)
       .mock(Client)
       .impl(() => ({ read: () => 'mocked' }))
       .compile();
     const finalized = builder()
-      .compose()
       .forbid(Client)
       .mock(Client)
       .final({ read: () => 'final' })
       .compile();
     const qualified = builder()
-      .compose()
       .forbid(Client)
       .mock(Client, primary)
       .final({ read: () => 'qualified' })
@@ -705,12 +686,10 @@ describe('opt-in composition', () => {
   it('rejects a token binding for the same forbidden identifier in either order', async () => {
     const repositoryToken = Symbol('repository');
     const boundFirst = builder()
-      .compose()
       .bind(repositoryToken, Repository)
       .forbid(repositoryToken)
       .compile();
     const forbiddenFirst = builder()
-      .compose()
       .forbid(repositoryToken)
       .bind(repositoryToken, Repository)
       .compile();

@@ -24,9 +24,9 @@ class Service {
   }
 }
 
-describe('v5 opt-in composition', () => {
+describe('default sociable composition', () => {
   it('constructs the discovered class graph recursively', async () => {
-    const { unit, unitRef } = await TestBed.sociable(Service).compose().compile();
+    const { unit, unitRef } = await TestBed.sociable(Service).compile();
     expect(unit.repository).toBeInstanceOf(Repository);
     expect(unit.repository.leaf).toBeInstanceOf(Leaf);
     expect(unit.read()).toBe('live:value');
@@ -35,20 +35,20 @@ describe('v5 opt-in composition', () => {
     const invalid = () => {
       // @ts-expect-error Composition preserves the subject type.
       unit.missingMethod();
-      // @ts-expect-error Composition belongs to sociable builders only.
-      TestBed.solitary(Service).compose();
+      // @ts-expect-error Selective exposure belongs to sociable builders only.
+      TestBed.solitary(Service).expose(Leaf);
     };
     expect(invalid).toBeDefined();
   });
   it('retains explicit override chains and excludes selective exposure', async () => {
-    const composed = TestBed.sociable(Service).compose();
+    const composed = TestBed.sociable(Service);
     const selective = TestBed.sociable(Service).expose(Repository);
     const overridden = await composed
       .mock(Leaf)
       .impl((stub) => ({ prefix: stub().mockReturnValue('mock:') }))
       .compile();
-    // @ts-expect-error Composed mode excludes selective exposure.
-    const invalidExpose = composed.expose;
+    // @ts-expect-error Choose selective exposure before declaring a boundary.
+    const invalidExpose = composed.forbid(Leaf).expose;
     // @ts-expect-error All exposed classes are supplied in one call.
     expect(selective.expose).toBeUndefined();
     // @ts-expect-error Selective mode excludes recursive composition.

@@ -157,10 +157,10 @@ An undeclared dependency can be injected and left unused. Reading or calling it 
 
 For a custom Jest environment, export `withDependencyVerification(ExistingEnvironment)` from your environment module using the helper in `@suites/runners.jest/setup`. Jest Circus and Vitest can report a caught assertion as passed while marking its suite failed and exiting with status 1.
 
-Choose one mode before configuring or compiling a sociable test. Replace repeated calls such as `.expose(A).expose(B)` with `.expose(A, B)`. Use `.compose()` to construct the injectable graph recursively:
+In v4, the TypeScript return type of `TestBed.sociable()` exposed only `.expose()`. In v5, compiling the initial builder recursively constructs adapter-recognized collaborators. Their constructors run during compilation.
 
 ```typescript
-const { unit } = await TestBed.sociable(UserService).compose().compile();
+const { unit } = await TestBed.sociable(UserService).compile();
 ```
 
 Map a requested injection token to a real implementation with `.bind()`:
@@ -174,7 +174,6 @@ const selective = await TestBed.sociable(UserService)
   .compile();
 
 const composed = await TestBed.sociable(UserService)
-  .compose()
   .bind<UserRepository>(USER_REPOSITORY, SqlUserRepository)
   .compile();
 ```
@@ -191,7 +190,6 @@ A checkout preview can calculate a total without contacting the payment gateway.
 
 ```typescript
 const { unit } = await TestBed.sociable(CheckoutService)
-  .compose()
   .forbid(PAYMENT_GATEWAY)
   .compile();
 

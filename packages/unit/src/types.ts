@@ -3,7 +3,7 @@ import type { DeepPartial, Type, AbstractType } from '@suites/types.common';
 import type { ArgsType, Stub, StubbedInstance } from '@suites/types.doubles';
 import type {
   TestBedBuilder as TestBedBuilderCore,
-  SociableTestBedBuilder as SociableSelectorCore,
+  SociableTestBedBuilderState,
   UnitReference as UnitReferenceCore,
   MockOverride as MockOverrideCore,
 } from '@suites/core.unit';
@@ -31,9 +31,7 @@ type SociableTestBedBuilderMode = 'initial' | 'selective' | 'composed';
 export type SociableTestBedBuilder<
   TClass,
   TMode extends SociableTestBedBuilderMode = 'initial',
-> = TMode extends 'initial'
-  ? Pick<SociableSelectorCore<TClass>, 'expose' | 'compose'>
-  : ReturnType<SociableSelectorCore<TClass>[TMode extends 'selective' ? 'expose' : 'compose']>;
+> = SociableTestBedBuilderState<TClass, TMode>;
 
 export interface SolitaryTestBedBuilder<TClass> extends TestBedBuilder<TClass> {}
 
@@ -219,15 +217,15 @@ export interface TestBed {
   solitary<TClass>(targetClass: Type<TClass>): SolitaryTestBedBuilder<TClass>;
 
   /**
-   * Selects how real dependencies are constructed. Use expose(First, ...rest)
-   * for specific classes or compose() for the adapter-recognized dependency graph.
+   * Constructs adapter-recognized collaborators recursively. Call expose(First, ...rest)
+   * before configuring dependencies to limit construction to selected classes.
    * Both modes accept bind(token, Implementation) to construct an implementation
    * when a dependency requests the token.
    *
    * @see {@link https://suites.dev/docs/api-reference/testbed-sociable | TestBed.sociable() API Reference}
    * @template TClass - The type of the target class.
    * @param targetClass - The target class to be tested.
-   * @returns A selector for one variadic exposure or recursive composition.
+   * @returns A builder for recursive composition or one variadic selective exposure.
    * @since 3.0.0
    * @example
    * ```ts

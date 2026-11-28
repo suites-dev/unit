@@ -22,13 +22,11 @@ class Subject {
 
 const initial: SociableTestBedBuilder<Subject> = TestBed.sociable(Subject);
 const selective = initial.expose(Service);
-const composed = TestBed.sociable(Subject).compose();
+const composed = TestBed.sociable(Subject);
 const selectiveBase: TestBedBuilder<Subject> = selective;
 const composedBase: TestBedBuilder<Subject> = composed;
 
-// @ts-expect-error Mode selection is required before configuring mocks.
 initial.mock(Service);
-// @ts-expect-error Mode selection is required before compiling.
 initial.compile();
 const configuredSelective = selective
   .mock(Service)
@@ -38,7 +36,7 @@ const configuredComposed = composed.mock(Service).final({ read: () => 'composed'
 // @ts-expect-error Selective mode cannot transition to recursive composition.
 selective.compose();
 // @ts-expect-error Composed mode cannot transition to selective exposure.
-composed.expose(Service);
+configuredComposed.expose(Service);
 // @ts-expect-error Class-token inference preserves scalar property types.
 selective.mock(Service).final({ name: 1 });
 
