@@ -104,7 +104,6 @@ describe('v5 explicit token bindings', () => {
 
   it('does not alias distinct tokens that share an implementation', async () => {
     const { unit } = await TestBed.sociable(IdentityRoot)
-
       .bind(REPOSITORY, Repository)
       .bind(SECONDARY_REPOSITORY, Repository)
       .compile();
@@ -116,12 +115,10 @@ describe('v5 explicit token bindings', () => {
 
   it('supports string, abstract-class, and property token bindings', async () => {
     const tokenKinds = await TestBed.sociable(TokenKindsRoot)
-
       .bind('repository', PortRepository)
       .bind(RepositoryPort, PortRepository)
       .compile();
     const property = await TestBed.sociable(PropertyRoot)
-
       .bind(REPOSITORY, Repository)
       .compile();
 
