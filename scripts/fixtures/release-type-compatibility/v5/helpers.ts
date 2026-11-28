@@ -24,6 +24,6 @@ export function composed() {
   return TestBed.sociable(Service).forbid('external');
 }
 
-export function selector() {
+export function withMock() {
   return TestBed.sociable(Service).mock(Service);
 }

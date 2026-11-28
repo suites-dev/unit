@@ -1,34 +1,25 @@
 import type {} from '@suites/doubles.jest/unit';
-import { Service, composed, selective, selector, sociable, solitary } from './declarations/helpers';
+import { Service, composed, selective, sociable, solitary, withMock } from './declarations/helpers';
 
-solitary()
-  .mock(Service)
-  .final({ read: () => 'solitary' })
-  .compile();
+const supplied = { name: 'supplied', read: () => 'value' } satisfies Service;
+
+solitary().final(Service, supplied).compile();
 sociable().compile();
-selective()
-  .mock(Service)
-  .final({ read: () => 'selective' })
-  .compile();
-composed()
-  .mock(Service)
-  .final({ read: () => 'composed' })
-  .compile();
-selector()
-  .final({ read: () => 'selected' })
-  .compile();
+selective().mock('gateway').compile();
+composed().final(Service, supplied).compile();
+withMock().compile();
+withMock().forbid('external').compile();
+withMock().final('config', { retries: 3 }).compile();
 
 // @ts-expect-error Emitted selective declarations do not expose compose().
 selective().compose();
-// @ts-expect-error Emitted composed declarations do not expose expose().
+// @ts-expect-error Configured composition cannot switch to selective exposure.
 composed().expose(Service);
-// @ts-expect-error Emitted declarations preserve the dependency type.
-selector().final({ name: 1 });
-
-composed().forbid(Service).compile();
-selector()
-  .final({ read: () => 'selected' })
-  .forbid(Service)
-  .compile();
-// @ts-expect-error Only composed builders support forbid().
+// @ts-expect-error Emitted declarations preserve the dependency's public value type.
+withMock().final(Service, { name: 1, read: () => 'value' });
+// @ts-expect-error Generated mocks have no implementation selector.
+withMock().impl(() => ({}));
+// @ts-expect-error A final declaration requires both an identifier and a value.
+withMock().final(supplied);
+// @ts-expect-error Only recursive composition supports forbid().
 selective().forbid(Service);
