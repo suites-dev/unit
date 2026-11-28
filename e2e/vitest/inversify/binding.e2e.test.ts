@@ -69,7 +69,7 @@ describe('v5 explicit token bindings', () => {
       expect(mocked.unit.primary.read()).toBe('live:value');
       expect(() => mocked.unitRef.get(REPOSITORY)).toThrow(/exposed dependency/);
 
-      const supplied = { read: () => 'supplied replica' };
+      const supplied = { leaf: new Leaf(), read: () => 'supplied replica' } satisfies Repository;
       const finalized = await bound.final<Repository>(REPOSITORY, supplied, replica).compile();
       expect(finalized.unit.replica).toBe(supplied);
       expect(finalized.unit.primary.read()).toBe('live:value');

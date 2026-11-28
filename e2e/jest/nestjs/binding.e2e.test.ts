@@ -145,7 +145,7 @@ describe('v5 explicit token bindings', () => {
         /conflicting.*repository/i
       );
       await expect(
-        bound.final<Repository>(REPOSITORY, { read: () => 'supplied' }).compile()
+        bound.final<Repository>(REPOSITORY, new Repository(new Leaf())).compile()
       ).rejects.toThrow(/conflicting.*repository/i);
     }
     expect(constructions).toBe(0);
