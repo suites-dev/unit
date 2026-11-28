@@ -3,7 +3,6 @@ import type { DeepPartial, Type, AbstractType } from '@suites/types.common';
 import type { ArgsType, Stub, StubbedInstance } from '@suites/types.doubles';
 import type {
   TestBedBuilder as TestBedBuilderCore,
-  SociableTestBedBuilder as SociableBuilderCore,
   SociableTestBedBuilderState,
   UnitReference as UnitReferenceCore,
   MockOverride as MockOverrideCore,
@@ -32,9 +31,7 @@ type SociableTestBedBuilderMode = 'initial' | 'selective' | 'composed';
 export type SociableTestBedBuilder<
   TClass,
   TMode extends SociableTestBedBuilderMode = 'initial',
-> = TMode extends 'initial'
-  ? SociableTestBedBuilderState<TClass, 'composed'> & Pick<SociableBuilderCore<TClass>, 'expose'>
-  : SociableTestBedBuilderState<TClass, Exclude<TMode, 'initial'>>;
+> = SociableTestBedBuilderState<TClass, TMode>;
 
 export interface SolitaryTestBedBuilder<TClass> extends TestBedBuilder<TClass> {}
 

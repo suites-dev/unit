@@ -47,10 +47,18 @@ interface ConfiguredBuilder<TClass, TSelf extends { compile(): Promise<UnitTestB
 
 export type SociableTestBedBuilderState<
   TClass,
-  TMode extends 'selective' | 'composed',
-> = ConfiguredBuilder<TClass, SociableTestBedBuilderState<TClass, TMode>> & {
+  TMode extends 'initial' | 'selective' | 'composed',
+> = ConfiguredBuilder<
+  TClass,
+  SociableTestBedBuilderState<TClass, TMode extends 'initial' ? 'composed' : TMode>
+> & {
+  [Method in TMode extends 'initial' ? 'expose' : never]: (
+    first: Type,
+    ...rest: Type[]
+  ) => SociableTestBedBuilderState<TClass, 'selective'>;
+} & {
   /** Stop recursive construction at each identifier and fail the test file on access. */
-  [Method in TMode extends 'composed' ? 'forbid' : never]: (
+  [Method in TMode extends 'selective' ? never : 'forbid']: (
     identifier: InjectableIdentifier,
     ...rest: InjectableIdentifier[]
   ) => SociableTestBedBuilderState<TClass, 'composed'>;
