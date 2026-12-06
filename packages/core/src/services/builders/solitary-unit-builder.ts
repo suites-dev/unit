@@ -2,15 +2,18 @@ import type { DoublesAdapter } from '@suites/types.doubles';
 import type { Type } from '@suites/types.common';
 import { UnitReference } from '../unit-reference.js';
 import type { UnitMocker } from '../unit-mocker.js';
-import type { IdentifierToMockOrFinal, IdentifierToMockImplWithCb } from '../dependency-container.js';
+import type {
+  IdentifierToMockOrFinal,
+  IdentifierToMockImplWithCb,
+} from '../dependency-container.js';
 import { DependencyContainer } from '../dependency-container.js';
 import type { UnitTestBed } from '../../types.js';
-import { TestBedBuilder } from './testbed-builder.js';
+import { BaseTestBedBuilder, type TestBedBuilder } from './testbed-builder.js';
 
 export interface SolitaryTestBedBuilder<TClass> extends TestBedBuilder<TClass> {}
 
 export class SolitaryTestBedBuilder<TClass>
-  extends TestBedBuilder<TClass>
+  extends BaseTestBedBuilder<TClass>
   implements TestBedBuilder<TClass>
 {
   public constructor(
