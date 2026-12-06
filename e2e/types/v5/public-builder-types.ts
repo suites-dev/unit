@@ -20,15 +20,21 @@ class Subject {
   }
 }
 
+function overrideService<T>(builder: TestBedBuilder<T>): MockOverride<Service, T> {
+  return builder.mock(Service);
+}
+
 const initial: SociableTestBedBuilder<Subject> = TestBed.sociable(Subject);
 const selective = initial.expose(Service);
-const composed = TestBed.sociable(Subject).compose();
+const composed = TestBed.sociable(Subject);
+const legacyOverride: MockOverride<Service, Subject> = selective.mock(Service);
+overrideService(selective).final({}).mock(Service).final({}).compile();
+void legacyOverride;
 const selectiveBase: TestBedBuilder<Subject> = selective;
 const composedBase: TestBedBuilder<Subject> = composed;
 
-const configuredInitial: SociableTestBedBuilder<Subject> = initial
-  .mock(Service)
-  .final({ read: () => 'initial' });
+initial.mock(Service);
+initial.compile();
 const configuredSelective = selective
   .mock(Service)
   .impl((stub) => ({ read: stub().mockReturnValue('selective') }));
@@ -37,13 +43,15 @@ const configuredComposed = composed.mock(Service).final({ read: () => 'composed'
 // @ts-expect-error Selective mode cannot transition to recursive composition.
 selective.compose();
 // @ts-expect-error Composed mode cannot transition to selective exposure.
-composed.expose(Service);
+configuredComposed.expose(Service);
 // @ts-expect-error Class-token inference preserves scalar property types.
-initial.mock(Service).final({ name: 1 });
+selective.mock(Service).final({ name: 1 });
 
-const override: MockOverride<Service, Subject, SociableTestBedBuilder<Subject>> = initial.mock(
-  Service
-);
+const override: MockOverride<
+  Service,
+  Subject,
+  SociableTestBedBuilder<Subject, 'selective'>
+> = selective.mock(Service);
 
 async function run() {
   const result: UnitTestBed<Subject> = await override.final({ read: () => 'value' }).compile();
@@ -55,6 +63,5 @@ async function run() {
 void run;
 void selectiveBase;
 void composedBase;
-void configuredInitial;
 void configuredSelective;
 void configuredComposed;

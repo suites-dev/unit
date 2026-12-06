@@ -1,12 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
-import {
+import type {
   DependencyInjectionAdapter,
   ClassInjectable,
   IdentifierMetadata,
-  UndefinedDependency,
   WithMetadata,
 } from '@suites/types.di';
-import { Type } from '@suites/types.common';
+import { UndefinedDependency } from '@suites/types.di';
+import type { Type } from '@suites/types.common';
 import { normalizeIdentifier } from '../../../src/normalize-identifier.static.js';
 
 interface Printer {
@@ -174,7 +174,7 @@ export const FakeDIAdapter: DependencyInjectionAdapter = {
         metadata?: IdentifierMetadata
       ): ClassInjectable | undefined {
         return classInjectables.find((injectable: WithMetadata<never>) => {
-          const subject = normalizeIdentifier(identifier, metadata as never);
+          const subject = normalizeIdentifier(identifier, metadata);
           const toFind = normalizeIdentifier(injectable.identifier, injectable.metadata);
 
           return isDeepStrictEqual(toFind, subject);

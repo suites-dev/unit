@@ -5,7 +5,8 @@ solitary()
   .mock(Service)
   .final({ read: () => 'solitary' })
   .compile();
-sociable().compose().compile();
+sociable().compile();
+selective().expose(Service).compile();
 selective()
   .mock(Service)
   .final({ read: () => 'selective' })
