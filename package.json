@@ -24,7 +24,8 @@
     "test": "pnpm lerna exec pnpm test",
     "e2e": "ts-node local-e2e.ts",
     "validate-tsdoc-links": "ts-node scripts/validate-tsdoc-links.ts",
-    "test:release": "node --test scripts/*.test.cjs"
+    "test:release": "node --test scripts/*.test.cjs",
+    "test:types:compat": "node scripts/check-release-type-compatibility.cjs"
   },
   "lint-staged": {
     "*.ts": [
@@ -51,7 +52,7 @@
     "eslint-plugin-tsdoc": "^0.5.4",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
-    "inversify": "8.2.3",
+    "inversify": "8.3.0",
     "jest": "^30.5.2",
     "jest-environment-node": "^30.5.2",
     "jest-junit": "^17.0.0",

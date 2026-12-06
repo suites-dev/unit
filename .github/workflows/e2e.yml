@@ -5,9 +5,8 @@ env:
 on:
   pull_request:
     branches:
-      - next
       - master
-      - release/4.1
+      - next
   workflow_dispatch:
 
 permissions:
