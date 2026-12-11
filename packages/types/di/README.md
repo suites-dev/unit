@@ -45,14 +45,14 @@ Create `suites.d.ts` in your test TypeScript project. For NestJS with Jest:
 
 ```typescript
 /// <reference types="@suites/doubles.jest/unit" />
-/// <reference types="@suites/di.nestjs/metadata" />
+/// <reference types="@suites/di.nestjs/unit" />
 ```
 
 The NestJS and InjectionJS references reject identifier metadata arguments. Inversify's reference enables named and tagged metadata. InjectionJS's reference also registers `InjectionToken` identifiers. Load one DI adapter reference per test TypeScript project.
 
 ## Extend the contracts
 
-Custom DI adapters can augment `IdentifierMetadataRegistry` with their metadata type and `InjectableIdentifierRegistry<T>` with additional runtime token types. Publish those augmentations through the adapter's `/metadata` declaration entry point and ensure its runtime preserves token identity.
+Custom DI adapters can augment `IdentifierMetadataRegistry` with their metadata type and `InjectableIdentifierRegistry<T>` with additional runtime token types. Publish those augmentations through the adapter's `/unit` declaration entry point and ensure its runtime preserves token identity.
 
 Without an adapter reference, metadata retains a generic fallback for building the shared runtime. Consumer tests should include the selected adapter's declaration reference to enforce its rules.
 

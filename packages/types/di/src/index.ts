@@ -9,7 +9,7 @@ export const UndefinedDependency: unique symbol = Symbol('UndefinedDependency');
 export type UndefinedDependencySymbol = typeof UndefinedDependency;
 
 /**
- * Additional identifier types supplied by a DI adapter's /metadata entry point.
+ * Additional identifier types supplied by a DI adapter's /unit entry point.
  *
  * @template T - The dependency represented by the identifier.
  */
@@ -76,7 +76,7 @@ export interface DependencyInjectionAdapter {
 
 /**
  * Adapter metadata types registered through module augmentation.
- * Load the selected DI adapter's `/metadata` type entry point in a declaration file.
+ * Load the selected DI adapter's `/unit` type entry point in a declaration file.
  *
  * @since 4.0.0
  */
