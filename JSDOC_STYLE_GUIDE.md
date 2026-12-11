@@ -336,7 +336,6 @@ Error classes need special attention with comprehensive documentation:
  * // How to prevent/fix the error
  * await TestBed.solitary(MyService)
  *   .mock(SomeDependency)
- *   .impl(() => ({ method: jest.fn() }))
  *   .compile();
  */
 export class CustomError extends Error {
@@ -454,8 +453,8 @@ export const stub = jest.fn();
  * const { unit, unitRef } = await TestBed.sociable(MyService)
  *   .expose(DependencyOne)
  *   .mock(Logger)
- *   .impl(stub => ({ log: stub().mockReturnValue('overridden') }))
  *   .compile();
+ * unitRef.get(Logger).log.mockReturnValue('overridden');
  */
 ```
 

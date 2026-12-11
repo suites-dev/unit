@@ -6,7 +6,9 @@ import type { SuitesWarningCode } from '@suites/types.common';
 
 import type {} from '@suites/doubles.jest/unit';
 import { SociableTestBedBuilder, SolitaryTestBedBuilder, UnitMocker } from '@suites/core.unit';
-import type { MockOverride, TestBedBuilder } from '@suites/core.unit';
+import type { TestBedBuilder } from '@suites/core.unit';
+// @ts-expect-error v5 removed the override selector.
+import type { MockOverride } from '@suites/core.unit';
 import type { Type } from '@suites/types.common';
 import type { DependencyInjectionAdapter } from '@suites/types.di';
 import type { DoublesAdapter } from '@suites/types.doubles';
@@ -41,26 +43,14 @@ class CustomBuilder extends SociableTestBedBuilder<Subject> {
   }
 }
 
-function configure<T>(builder: TestBedBuilder<T>): MockOverride<Service, T> {
+function configure<T>(builder: TestBedBuilder<T>): TestBedBuilder<T> {
   return builder.mock(Service);
 }
 
-sociable
-  .expose(Service)
-  .mock(Service)
-  .final({ read: () => 'selective' })
-  .compile();
-sociable
-  .mock(Service)
-  .final({ read: () => 'composed' })
-  .compile();
-solitary
-  .mock(Service)
-  .final({ read: () => 'solitary' })
-  .compile();
-configure(solitary)
-  .impl((stub) => ({ read: stub().mockReturnValue('configured') }))
-  .compile();
+sociable.expose(Service).mock('clock').compile();
+sociable.final(Service, { read: () => 'composed' }).compile();
+solitary.final(Service, { read: () => 'solitary' }).compile();
+configure(solitary).compile();
 
 void CustomBuilder;
 

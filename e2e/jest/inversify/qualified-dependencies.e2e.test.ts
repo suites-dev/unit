@@ -18,8 +18,7 @@ class SingleConsumer {
 it('rejects final retrieval through both qualified and unique bare-token lookups', async () => {
   const supplied = { label: () => 'final' };
   const { unit, unitRef } = await TestBed.solitary(SingleConsumer)
-    .mock(Provider, { named: 'primary' })
-    .final(supplied)
+    .final(Provider, supplied, { named: 'primary' })
     .compile();
 
   expect(unit.provider).toBe(supplied);
@@ -39,11 +38,10 @@ class DoubleConsumer {
 it('keeps named final and implementation overrides distinct for the same class', async () => {
   const supplied = { label: () => 'final' };
   const { unit, unitRef } = await TestBed.solitary(DoubleConsumer)
-    .mock(Provider, { named: 'primary' })
-    .final(supplied)
+    .final(Provider, supplied, { named: 'primary' })
     .mock(Provider, { named: 'secondary' })
-    .impl((stub) => ({ label: stub().mockReturnValue('mock') }))
     .compile();
+  unitRef.get(Provider, { named: 'secondary' }).label.mockReturnValue('mock');
 
   const mocked = unitRef.get(Provider, { named: 'secondary' });
   expect(unit.primary).toBe(supplied);

@@ -1,3 +1,4 @@
+import { mock } from '@suites/doubles.jest';
 import type { UnitReference, Mocked } from '@suites/unit';
 import { TestBed } from '@suites/unit';
 import type { Logger, TestClassFive } from './e2e-assets.js';
@@ -13,27 +14,21 @@ import {
 describe('Suites Jest / NestJS E2E Test Ctor', () => {
   let unit: NestJSTestClass;
   let unitRef: UnitReference;
+  const testClassOne = mock<TestClassOne>();
 
   beforeAll(async () => {
+    testClassOne.foo.mockResolvedValue('foo-from-test');
+    testClassOne.bar.mockReturnValue('bar');
     const { unitRef: ref, unit: underTest } = await TestBed.solitary<NestJSTestClass>(
       NestJSTestClass
     )
-      .mock(TestClassOne)
-      .impl((stubFn) => ({
-        foo: stubFn().mockResolvedValue('foo-from-test'),
-        bar(): string {
-          return 'bar';
-        },
-      }))
-      .mock<string>('CONSTANT_VALUE')
-      .final('arbitrary-string')
-      .mock('UNDEFINED')
-      .final({ method: () => 456 })
+      .final(TestClassOne, testClassOne)
+      .final<string>('CONSTANT_VALUE', 'arbitrary-string')
+      .final('UNDEFINED', { method: () => 456 })
       .mock<Logger>('LOGGER')
-      .impl((stubFn) => ({ log: stubFn().mockReturnValue('baz-from-test') }))
-      .mock<TestClassFive>(SymbolToken)
-      .final({ doSomething: () => 'mocked' })
+      .final<TestClassFive>(SymbolToken, { doSomething: () => 'mocked' })
       .compile();
+    ref.get<Logger>('LOGGER').log.mockReturnValue('baz-from-test');
 
     unitRef = ref;
     unit = underTest;
@@ -46,7 +41,7 @@ describe('Suites Jest / NestJS E2E Test Ctor', () => {
 
     test('then successfully resolve the dependencies of the tested classes', () => {
       expect(() => unitRef.get<{ log: () => void }>('LOGGER')).toBeDefined();
-      expect(() => unitRef.get(TestClassOne)).toBeDefined();
+      expect(() => unitRef.get(TestClassOne)).toThrow(/faked dependency/);
     });
 
     test('call the unit instance method', async () => {
@@ -59,7 +54,6 @@ describe('Suites Jest / NestJS E2E Test Ctor', () => {
     });
 
     test('then mock the implementation of the dependencies', async () => {
-      const testClassOne: Mocked<TestClassOne> = unitRef.get(TestClassOne);
       const logger = unitRef.get<Logger>('LOGGER');
 
       // The original 'foo' method in TestClassOne return value should be changed

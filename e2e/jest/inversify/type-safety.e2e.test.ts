@@ -5,8 +5,7 @@ import { InversifyJSTestClass, SymbolToken } from './e2e-assets';
 describe('Inversify DI Adapter Type Safety', () => {
   it('allows metadata argument for string tokens', async () => {
     const { unitRef } = await TestBed.solitary(InversifyJSTestClass)
-      .mock<string>('BarToken', { named: 'someTarget' })
-      .final('value')
+      .final<string>('BarToken', 'value', { named: 'someTarget' })
       .compile();
 
     expect(unitRef).toBeDefined();
@@ -14,8 +13,7 @@ describe('Inversify DI Adapter Type Safety', () => {
 
   it('allows metadata argument for symbol tokens', async () => {
     const { unitRef } = await TestBed.solitary(InversifyJSTestClass)
-      .mock<string>(SymbolToken, { inject: 'someIdentifier' })
-      .final('value')
+      .final<string>(SymbolToken, 'value', { inject: 'someIdentifier' })
       .compile();
 
     expect(unitRef).toBeDefined();
@@ -23,8 +21,7 @@ describe('Inversify DI Adapter Type Safety', () => {
 
   it('works without metadata', async () => {
     const { unitRef } = await TestBed.solitary(InversifyJSTestClass)
-      .mock<string>('CONSTANT_VALUE')
-      .final('value')
+      .final<string>('CONSTANT_VALUE', 'value')
       .compile();
 
     expect(unitRef).toBeDefined();

@@ -45,7 +45,7 @@ Follow the [unit package README](https://github.com/suites-dev/unit/tree/master/
 - Builds isolated tests with automatically mocked dependencies.
 - Keeps selected concrete dependencies real in sociable tests.
 - Resolves class, string, symbol, and adapter-registered identifiers.
-- Applies `.impl()` mock implementations and `.final()` supplied values.
+- Injects generated mocks for `.mock(token)` and caller-supplied values for `.final(token, value)`.
 - Preserves identifier identity and adapter metadata during lookups.
 
 Abstract classes are accepted as dependency tokens. The class under test and exposed dependencies must be concrete because Suites instantiates them.

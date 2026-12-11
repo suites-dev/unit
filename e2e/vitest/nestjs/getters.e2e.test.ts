@@ -23,20 +23,17 @@ class Application {
 describe('Supplied getter implementations', () => {
   it('configures a readonly getter through TestBed without assignment', async () => {
     let reads = 0;
-    const { unit, unitRef } = await TestBed.solitary(Application)
-      .mock(ConfigService)
-      .impl(() => ({
-        get isCli() {
-          reads += 1;
-          return false;
-        },
-      }))
-      .compile();
+    const config = mock<ConfigService>({
+      get isCli() {
+        reads += 1;
+        return false;
+      },
+    });
+    const { unit } = await TestBed.solitary(Application).final(ConfigService, config).compile();
 
     expect(reads).toBe(0);
     expect(unit.isCli()).toBe(false);
     expect(reads).toBe(1);
-    const config = unitRef.get(ConfigService);
     vi.spyOn(config, 'isCli', 'get').mockReturnValue(true);
     expect(unit.isCli()).toBe(true);
   });

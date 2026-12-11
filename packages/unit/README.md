@@ -117,20 +117,18 @@ The examples use `.js` import paths for TypeScript ESM compatibility. When Jest 
 
 ## Configure dependencies
 
-Use `.impl()` to configure a generated mock, or `.final()` to inject a supplied value:
+Use `.mock(Token)` to declare a generated mock. Configure it through `unitRef.get(Token)` before calling the method under test. If a constructor needs a configured dependency, supply it before compilation with `.final(Token, value)`.
 
 ```typescript
 const { unit, unitRef } = await TestBed.solitary(UserService)
   .mock(UserRepository)
-  .impl((stub) => ({ findName: stub().mockResolvedValue('Alice') }))
   .compile();
 
 const users = unitRef.get(UserRepository);
 users.findName.mockResolvedValue('Bob');
 
 const { unit: unitWithFake } = await TestBed.solitary(UserService)
-  .mock(UserRepository)
-  .final({ findName: async () => 'Alice' })
+  .final(UserRepository, { findName: async () => 'Alice' })
   .compile();
 ```
 
@@ -138,14 +136,15 @@ A `.final()` dependency is injected as supplied and cannot be retrieved through 
 
 ## Sociable tests
 
-In v5, choose the real collaborators before configuring replacements. Replace v4's `.expose(A).expose(B)` with one `.expose(A, B)` call. Declare each collaborator your code uses that should be mocked. For example, this test keeps pricing real and gives inventory a controlled response.
+In v5, sociable tests recursively construct known collaborators by default. To select the real collaborators explicitly, call `.expose()` before configuring replacements. Replace v4's `.expose(A).expose(B)` with one `.expose(A, B)` call. Declare each collaborator your code uses that should be mocked. For example, this test keeps pricing real and gives inventory a controlled response.
 
 ```typescript
-const { unit } = await TestBed.sociable(Checkout)
+const { unit, unitRef } = await TestBed.sociable(Checkout)
   .expose(Pricing)
   .mock(Inventory)
-  .impl((stub) => ({ available: stub().mockReturnValue(true) }))
   .compile();
+
+unitRef.get(Inventory).available.mockReturnValue(true);
 ```
 
 An undeclared dependency can be injected and left unused. Reading or calling it records a dependency violation and throws immediately. Configure your runner once so a caught violation also fails the run.

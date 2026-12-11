@@ -14,13 +14,8 @@ class Subject {
   }
 }
 
-const selective = TestBed.sociable(Subject)
-  .expose(Service)
-  .mock(Service)
-  .impl((stub) => ({ read: stub().mockReturnValue('yes') }));
-const composed = TestBed.sociable(Subject)
-  .mock(Service)
-  .final({ read: () => 'yes' });
+const selective = TestBed.sociable(Subject).expose(Service).mock('gateway');
+const composed = TestBed.sociable(Subject).mock(Service);
 
 // @ts-expect-error Selective mode does not expose compose().
 selective.compose();
@@ -44,10 +39,11 @@ declare const token: ServiceToken<Service>;
 const initial = TestBed.sociable(Subject);
 initial.bind(token, Service);
 for (const mode of [initial.expose(Service), initial]) {
-  mode
-    .bind(token, Service)
-    .mock(token)
-    .final({ read: () => 'stub' });
+  mode.bind(token, Service);
+  mode.mock(token);
+  mode.final(token, { name: 'registered', read: () => 'value' });
+  // @ts-expect-error The registered token fixes the supplied value's contract.
+  mode.final(token, { name: 1, read: () => 'value' });
   // @ts-expect-error A class token fixes the required implementation contract.
   mode.bind(Service, Subject);
   // @ts-expect-error A class with a name cannot fall back to the registered named-token overload.
@@ -61,7 +57,7 @@ for (const mode of [initial.expose(Service), initial]) {
 async function run() {
   const selected = await selective.compile();
   const recursivelyComposed = await composed.compile();
-  const selectedService: Mocked<Service> = selected.unitRef.get(Service);
+  const selectedService: Mocked<Service> = selected.unitRef.get<Service>('gateway');
   const composedService: Mocked<Service> = recursivelyComposed.unitRef.get(Service);
   const registered: Mocked<Service> = selected.unitRef.get(token);
   registered.read.mockReturnValue('registered');

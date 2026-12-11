@@ -1,7 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { IdentifierMetadata, InjectableIdentifier } from '@suites/types.di';
-import type { FinalValue, Type } from '@suites/types.common';
-import type { StubbedInstance } from '@suites/types.doubles';
 import type { IdentifierToMockOrFinal } from './dependency-container.js';
 
 export class DependencyMap {
@@ -15,16 +13,13 @@ export class DependencyMap {
 
   public set(
     identifier: InjectableIdentifier,
-    value: Type | StubbedInstance<unknown> | FinalValue,
+    value: unknown,
     metadata?: IdentifierMetadata
   ): void {
     this.resolvedDependencies.push([{ identifier, metadata }, value]);
   }
 
-  public get(
-    identifier: InjectableIdentifier,
-    metadata?: IdentifierMetadata
-  ): Type | StubbedInstance<unknown> | FinalValue | undefined {
+  public get(identifier: InjectableIdentifier, metadata?: IdentifierMetadata): unknown {
     return this.resolvedDependencies.find(
       ([key]) => key.identifier === identifier && isDeepStrictEqual(key.metadata, metadata)
     )?.[1];
