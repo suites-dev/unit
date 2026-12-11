@@ -38,10 +38,10 @@ Include your doubles adapter's declaration entry point in `suites.d.ts`, alongsi
 
 ```typescript
 /// <reference types="@suites/doubles.jest/unit" />
-/// <reference types="@suites/di.nestjs/metadata" />
+/// <reference types="@suites/di.nestjs/unit" />
 ```
 
-For Vitest, use `@suites/doubles.vitest/unit`. Use the metadata reference for your selected DI framework. These references provide runner-specific methods such as `mockResolvedValue` on `Mocked<T>` and `Stub`.
+For Vitest, use `@suites/doubles.vitest/unit`. Use the `/unit` reference for your selected DI framework. These references provide runner-specific methods such as `mockResolvedValue` on `Mocked<T>` and `Stub`.
 
 ## Adapter development
 
