@@ -51,7 +51,7 @@ describe('v5 explicit token bindings', () => {
     const absent = new InjectionToken<RepositoryPort>('repository');
     const configure = jest.fn(() => ({ read: () => 'unused' }));
     const selector = TestBed.sociable(Root);
-    for (const mode of [selector.expose(Leaf), selector.compose()]) {
+    for (const mode of [selector.expose(Leaf), selector]) {
       const bound = mode.bind<RepositoryPort>(REPOSITORY, Repository);
       await expect(bound.mock(absent).impl(configure).compile()).rejects.toMatchObject({
         code: 'ER043',
@@ -65,7 +65,6 @@ describe('v5 explicit token bindings', () => {
 
   it('recursively constructs the dependencies of a bound repository in composed mode', async () => {
     const { unit } = await TestBed.sociable(Root)
-      .compose()
       .bind<RepositoryPort>(REPOSITORY, Repository)
       .compile();
     expect(unit.repository.leaf).toBeInstanceOf(Leaf);

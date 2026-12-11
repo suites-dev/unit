@@ -47,10 +47,18 @@ interface ConfiguredBuilder<TClass, TSelf extends { compile(): Promise<UnitTestB
 
 export type SociableTestBedBuilderState<
   TClass,
-  TMode extends 'selective' | 'composed',
-> = ConfiguredBuilder<TClass, SociableTestBedBuilderState<TClass, TMode>> & {
+  TMode extends 'initial' | 'selective' | 'composed',
+> = ConfiguredBuilder<
+  TClass,
+  SociableTestBedBuilderState<TClass, TMode extends 'initial' ? 'composed' : TMode>
+> & {
+  [Method in TMode extends 'initial' ? 'expose' : never]: (
+    first: Type,
+    ...rest: Type[]
+  ) => SociableTestBedBuilderState<TClass, 'selective'>;
+} & {
   /** Stop recursive construction at each identifier and fail the test file on access. */
-  [Method in TMode extends 'composed' ? 'forbid' : never]: (
+  [Method in TMode extends 'selective' ? never : 'forbid']: (
     identifier: InjectableIdentifier,
     ...rest: InjectableIdentifier[]
   ) => SociableTestBedBuilderState<TClass, 'composed'>;
@@ -87,6 +95,10 @@ interface SociableConfiguration {
 
 export class SociableTestBedBuilder<TClass> {
   readonly #context: BuilderContext<TClass>;
+  public readonly bind: SociableTestBedBuilderState<TClass, 'composed'>['bind'];
+  public readonly mock: SociableTestBedBuilderState<TClass, 'composed'>['mock'];
+  public readonly forbid: SociableTestBedBuilderState<TClass, 'composed'>['forbid'];
+  public readonly compile: SociableTestBedBuilderState<TClass, 'composed'>['compile'];
 
   constructor(
     doubles: PromiseLike<DoublesAdapter>,
@@ -94,8 +106,13 @@ export class SociableTestBedBuilder<TClass> {
     targetClass: Type<TClass>,
     logger: Pick<Console, 'warn'>
   );
-  constructor(doubles: Promise<DoublesAdapter>, mocker: UnitMocker, targetClass: Type<TClass>) {
+  constructor(doubles: PromiseLike<DoublesAdapter>, mocker: UnitMocker, targetClass: Type<TClass>) {
     this.#context = { doubles, mocker, targetClass };
+    const composed = composedBuilder(this.#context, { overrides: [], bindings: [] }, []);
+    this.bind = composed.bind;
+    this.mock = composed.mock;
+    this.forbid = composed.forbid;
+    this.compile = composed.compile;
   }
 
   public expose(first: Type, ...rest: Type[]): SociableTestBedBuilderState<TClass, 'selective'> {
@@ -112,10 +129,6 @@ export class SociableTestBedBuilder<TClass> {
     ): SociableTestBedBuilderState<TClass, 'selective'> =>
       configuredBuilder(this.#context, config, mode, next);
     return next({ overrides: [], bindings: [] });
-  }
-
-  public compose(): SociableTestBedBuilderState<TClass, 'composed'> {
-    return composedBuilder(this.#context, { overrides: [], bindings: [] }, []);
   }
 }
 

@@ -81,7 +81,7 @@ beforeEach(() => {
 });
 
 it('stops constructor traversal before constructing an unused forbidden boundary', async () => {
-  const { unit } = await TestBed.sociable(Checkout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(Checkout).forbid(Boundary).compile();
 
   expect(unit.safe()).toBe('safe');
   expect(Boundary.constructed).toBe(0);
@@ -89,7 +89,6 @@ it('stops constructor traversal before constructing an unused forbidden boundary
 
 it('rejects a mock and forbidden declaration for the same requested identifier', async () => {
   const compilation = TestBed.sociable(Checkout)
-    .compose()
     .forbid(Boundary)
     .mock(Boundary)
     .final({ read: () => 'mocked' })
@@ -101,12 +100,10 @@ it('rejects a mock and forbidden declaration for the same requested identifier',
 it('rejects binding and forbidding the same token in either order', async () => {
   const token = Symbol('forbidden boundary');
   const boundFirst = TestBed.sociable(Checkout)
-    .compose()
     .bind(token, Boundary)
     .forbid(token)
     .compile();
   const forbiddenFirst = TestBed.sociable(Checkout)
-    .compose()
     .forbid(token)
     .bind(token, Boundary)
     .compile();
@@ -116,28 +113,28 @@ it('rejects binding and forbidding the same token in either order', async () => 
 });
 
 const assertExposureAndCompositionAreMutuallyExclusive = (): void => {
-  // @ts-expect-error forbidding dependencies requires recursive composition
-  TestBed.sociable(Checkout).forbid(Boundary);
+  // @ts-expect-error Selective tests cannot declare forbidden boundaries.
+  TestBed.sociable(Checkout).expose(Boundary).forbid(Boundary);
 
   const selective = TestBed.sociable(Checkout).expose(Boundary);
   // @ts-expect-error selective exposure cannot switch to recursive composition
   selective.compose();
 
-  const composed = TestBed.sociable(Checkout).compose();
+  const composed = TestBed.sociable(Checkout).forbid(Boundary);
   // @ts-expect-error recursive composition cannot switch to selective exposure
   composed.expose(Boundary);
 };
 void assertExposureAndCompositionAreMutuallyExclusive;
 
 it('keeps an InjectionToken boundary distinct from its implementation class', async () => {
-  const { unit } = await TestBed.sociable(TokenCheckout).compose().forbid(AUDIT).compile();
+  const { unit } = await TestBed.sociable(TokenCheckout).forbid(AUDIT).compile();
 
   expect(unit.safe()).toBe('safe');
   expect(Boundary.constructed).toBe(0);
 });
 
 it('fails when a caught constructor-injected forbidden boundary is accessed', async () => {
-  const { unit } = await TestBed.sociable(Checkout).compose().forbid(Boundary).compile();
+  const { unit } = await TestBed.sociable(Checkout).forbid(Boundary).compile();
 
   expectForbidden(
     unit.read.bind(unit),
@@ -148,7 +145,7 @@ it('fails when a caught constructor-injected forbidden boundary is accessed', as
 });
 
 it('fails when a caught token forbidden boundary is accessed', async () => {
-  const { unit } = await TestBed.sociable(TokenCheckout).compose().forbid(AUDIT).compile();
+  const { unit } = await TestBed.sociable(TokenCheckout).forbid(AUDIT).compile();
 
   expectForbidden(
     unit.read.bind(unit),
@@ -166,7 +163,7 @@ it('records caught access to a forbidden object token', async () => {
     constructor(@Inject(token) readonly payments: Boundary) {}
   }
 
-  const { unit } = await TestBed.sociable(PaymentCheckout).compose().forbid(token).compile();
+  const { unit } = await TestBed.sociable(PaymentCheckout).forbid(token).compile();
   token.toString = () => {
     recordStep('diagnostic-hook-called');
     throw new Error('Token cannot be coerced');

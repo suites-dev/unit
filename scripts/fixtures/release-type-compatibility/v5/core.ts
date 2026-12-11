@@ -51,7 +51,6 @@ sociable
   .final({ read: () => 'selective' })
   .compile();
 sociable
-  .compose()
   .mock(Service)
   .final({ read: () => 'composed' })
   .compile();
