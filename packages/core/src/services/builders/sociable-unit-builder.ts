@@ -209,6 +209,7 @@ async function compile<TClass>(
     }
   }
 
+  const overrides = new DependencyContainer(entries);
   const { mode } = configuration;
   const classes = mode.kind === 'selective' ? mode.classes : [];
   const options = (
@@ -217,12 +218,7 @@ async function compile<TClass>(
       : { mode: 'composed', boundaries: new CompositionBoundaryContainer(boundaries) }
   ) satisfies ResolverOptions;
   const { container, instance, resolution, composedDependencies } =
-    await context.mocker.constructUnit(
-      context.targetClass,
-      classes,
-      new DependencyContainer(entries),
-      options
-    );
+    await context.mocker.constructUnit(context.targetClass, classes, overrides, options);
 
   resolution.mocks.forEach((identifier) => {
     context.logger.warn(`Suites Warning: Unreachable Mock Configuration Detected.
@@ -249,7 +245,11 @@ For detailed instructions and best practices, refer to our documentation: https:
     unitRef: new UnitReference(
       container,
       classes,
-      mode.kind === 'composed' ? (resolution.composedFinals ?? finalized) : finalized,
+      mode.kind === 'composed'
+        ? (resolution.composedFinals ?? finalized)
+        : finalized.filter(
+            (entry) => overrides.resolveEntry(entry[0].identifier, entry[0].metadata) === entry
+          ),
       composedDependencies
     ),
   };
