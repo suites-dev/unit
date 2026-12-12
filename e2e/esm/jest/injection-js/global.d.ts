@@ -1,2 +1,2 @@
 /// <reference types="@suites/doubles.jest/unit" />
-/// <reference types="@suites/di.injectionjs/metadata" />
+/// <reference types="@suites/di.injectionjs/unit" />

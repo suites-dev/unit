@@ -42,7 +42,7 @@ pnpm add -D @suites/unit @suites/di.injectionjs @suites/doubles.vitest
 
 Your application must also have `injection-js` and `reflect-metadata` installed. Supported InjectionJS versions: `^2.6.1`.
 
-Suites 4 supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
+Suites supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
 
 ## Configuration
 
@@ -50,8 +50,10 @@ Create `suites.d.ts` and include it in your test `tsconfig.json`:
 
 ```typescript
 /// <reference types="@suites/doubles.jest/unit" />
-/// <reference types="@suites/di.injectionjs/metadata" />
+/// <reference types="@suites/di.injectionjs/unit" />
 ```
+
+The deprecated `@suites/di.injectionjs/metadata` entry still loads the same declarations.
 
 Use one doubles adapter reference and one DI adapter reference per test TypeScript project. These declarations load module augmentations directly; no postinstall script is needed.
 
