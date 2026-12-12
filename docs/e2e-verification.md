@@ -88,7 +88,7 @@ Use a unique `artifact-name` for each invocation within one workflow run.
 | [Tool setup composite](../.github/actions/setup-e2e-tools/action.yml)        | Node and pnpm setup                                                              |
 | [Preparation composite](../.github/actions/prepare-e2e-target/action.yml)    | Candidate build and input freezing                                               |
 | [Consumer composite](../.github/actions/run-e2e-consumer/action.yml)         | Execute an isolated consumer                                                     |
-| [Node modules](../scripts/e2e/cli.cjs)                                       | Registry targets, Git snapshots, package verification, and result classification |
+| [Node modules](../e2e/harness/cli.cjs)                                       | Registry targets, Git snapshots, package verification, and result classification |
 
 The composites do not need registry credentials, release secrets, or write permissions. The reusable workflow uses `contents: read`.
 
@@ -100,8 +100,8 @@ Use Node 26 and pnpm 12.16.1 to build the candidate first. Commit package source
 pnpm install --frozen-lockfile
 pnpm build
 E2E_TARGET_KIND=candidate E2E_BASELINE=previous \
-  node scripts/e2e/cli.cjs prepare /tmp/suites-e2e-bundle
-node scripts/e2e/cli.cjs run /tmp/suites-e2e-bundle jest/nestjs /tmp/suites-e2e-consumer
+  node e2e/harness/cli.cjs prepare /tmp/suites-e2e-bundle
+node e2e/harness/cli.cjs run /tmp/suites-e2e-bundle jest/nestjs /tmp/suites-e2e-consumer
 ```
 
-For a published target, use `E2E_TARGET_KIND=npm E2E_TARGET=4.1.3` during preparation; no local build is required. `E2E_TEST_REF`, `E2E_PROJECTS`, and `E2E_NODES` provide the corresponding workflow selectors. Run `node --test scripts/e2e-harness.test.cjs` when changing harness policy or orchestration. Validate changed YAML with `actionlint`, and update this guide when inputs or evidence formats change.
+For a published target, use `E2E_TARGET_KIND=npm E2E_TARGET=4.1.3` during preparation; no local build is required. `E2E_TEST_REF`, `E2E_PROJECTS`, and `E2E_NODES` provide the corresponding workflow selectors. Run `node --test e2e/harness/harness.test.cjs` when changing harness policy or orchestration. Validate changed YAML with `actionlint`, and update this guide when inputs or evidence formats change.

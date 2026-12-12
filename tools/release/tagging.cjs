@@ -8,7 +8,7 @@ const {
   githubTag,
   checkTags,
   verifyTags,
-} = require('./release-publication.cjs');
+} = require('./publication.cjs');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: 'pipe' }).trim();
 const hasTag = (tag) =>
   spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/tags/${tag}`]).status === 0;

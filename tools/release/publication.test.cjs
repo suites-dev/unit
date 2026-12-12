@@ -9,7 +9,7 @@ const {
   createPlan,
   verifyPlan,
   releaseNotes,
-} = require('./release-publication.cjs');
+} = require('./publication.cjs');
 const commit = 'a'.repeat(40);
 const older = 'b'.repeat(40);
 const pkg = {

@@ -1,7 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
-const PACKAGES_DIR = path.join(__dirname, '..', 'packages');
+const PACKAGES_DIR = path.join(__dirname, '..', '..', 'packages');
 // eslint-disable-next-line no-useless-escape
 const LINK_TAG_REGEX = /\{@link\s+(https?:\/\/[^\s\}]+)/g;
 const TSDOC_COMMENT_REGEX = /\/\*\*[\s\S]*?\*\//g;

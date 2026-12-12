@@ -46,7 +46,7 @@ jobs:
       - run: pnpm test:release
       - name: Read reviewed package versions from Lerna
         id: plan
-        run: node scripts/release-tagging.cjs plan "$RUNNER_TEMP/tags.json"
+        run: node tools/release/tagging.cjs plan "$RUNNER_TEMP/tags.json"
       - name: Mint release bot token
         id: release-app
         uses: actions/create-github-app-token@v3
@@ -62,12 +62,12 @@ jobs:
           RELEASE_SIGNING_PRIVATE_KEY: ${{ secrets.SUITES_RELEASE_SIGNING_PRIVATE_KEY }}
           RELEASE_SIGNING_PUBLIC_KEY: ${{ vars.SUITES_RELEASE_SIGNING_PUBLIC_KEY }}
           RELEASE_SIGNING_LOGIN: ${{ vars.SUITES_RELEASE_SIGNING_LOGIN }}
-        run: node scripts/configure-release-signing.cjs
+        run: node tools/release/configure-signing.cjs
       - name: Sign and verify package tags, then the overall tag
         env:
           GH_TOKEN: ${{ steps.release-app.outputs.token }}
           OVERALL_RELEASE_TAG: ${{ steps.plan.outputs.release_tag }}
-        run: node scripts/release-tagging.cjs tag "$RUNNER_TEMP/tags.json"
+        run: node tools/release/tagging.cjs tag "$RUNNER_TEMP/tags.json"
       - name: Remove temporary signing key
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/suites-release-signing"
