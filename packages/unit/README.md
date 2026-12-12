@@ -36,7 +36,7 @@ pnpm add -D @suites/unit @suites/di.nestjs @suites/doubles.jest
 
 Use `@suites/di.inversify` or `@suites/di.injectionjs` for your DI framework, and `@suites/doubles.vitest` for Vitest. Your application must also have its DI framework and `reflect-metadata` installed.
 
-Suites 4 supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
+Suites supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
 
 | Adapter                  | Supported framework versions        |
 | ------------------------ | ----------------------------------- |
@@ -52,12 +52,14 @@ Create `suites.d.ts` and include it in your test `tsconfig.json`:
 
 ```typescript
 /// <reference types="@suites/doubles.jest/unit" />
-/// <reference types="@suites/di.nestjs/metadata" />
+/// <reference types="@suites/di.nestjs/unit" />
 ```
+
+Existing DI adapter `/metadata` references are deprecated and continue to load the same declarations.
 
 Use one doubles adapter reference and one DI adapter reference per test TypeScript project. These declarations load module augmentations directly; no postinstall script is needed.
 
-For Vitest, replace the first reference with `@suites/doubles.vitest/unit`. For Inversify or InjectionJS, replace the second with `@suites/di.inversify/metadata` or `@suites/di.injectionjs/metadata`.
+For Vitest, replace the first reference with `@suites/doubles.vitest/unit`. For Inversify or InjectionJS, replace the second with `@suites/di.inversify/unit` or `@suites/di.injectionjs/unit`.
 
 Enable decorator metadata in your test TypeScript configuration:
 
