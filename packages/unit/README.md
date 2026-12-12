@@ -140,7 +140,23 @@ A `.final()` dependency is injected as supplied and cannot be retrieved through 
 
 ## Sociable tests
 
-Use `TestBed.sociable(UserService).expose(ConcreteDependency).compile()` to keep selected class dependencies real and mock their remaining dependencies. The class under test and exposed classes must be concrete constructors; abstract classes can be used as dependency tokens in `.mock()` and `unitRef.get()`.
+Compile a sociable test directly to construct collaborators recognized by the DI adapter, including their transitive dependencies. Their constructors run during compilation. Supply a mock or a final value before compiling to stop traversal at that dependency.
+
+```ts
+const { unit } = await TestBed.sociable(UserService)
+  .mock(DatabaseService)
+  .final(databaseFixture)
+  .compile();
+```
+
+To keep specific classes real, call `.expose(First, ...rest)` immediately after `.sociable()`. Migrate v4 chains such as `.expose(Repository).expose(Clock)` to `.expose(Repository, Clock)`. Keep the returned builder if you configure it in several statements.
+
+```ts
+const selected = TestBed.sociable(UserService).expose(Repository, Clock);
+const { unit, unitRef } = await selected.compile();
+```
+
+The target class and exposed classes must be concrete constructors. Abstract classes can serve as dependency tokens in `.mock()` and `unitRef.get()`.
 
 See [solitary tests](https://suites.dev/docs/guides/solitary/), [sociable tests](https://suites.dev/docs/guides/sociable/), and [mock configuration](https://suites.dev/docs/api-reference/mock-configuration/).
 

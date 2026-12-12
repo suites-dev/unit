@@ -1,10 +1,15 @@
-import { SuitesDIAdapters, SuitesDoublesAdapters, testBedBuilderFactory } from './testbed-builder.js';
+import {
+  SuitesDIAdapters,
+  SuitesDoublesAdapters,
+  testBedBuilderFactory,
+} from './testbed-builder.js';
 import type { Type } from '@suites/types.common';
 import {
   SociableTestBedBuilder as SociableTestBedBuilderCore,
   SolitaryTestBedBuilder as SolitaryTestBedBuilderCore,
 } from '@suites/core.unit';
-import type { SociableTestBedBuilder, SolitaryTestBedBuilder } from '@suites/core.unit';
+import type { SolitaryTestBedBuilder } from '@suites/core.unit';
+import type { SociableTestBedBuilder } from './types.js';
 
 /**
  * The main entry point for creating isolated test environments with Suites.
@@ -61,18 +66,13 @@ export class TestBed {
   }
 
   /**
-   * Creates a test environment that selectively uses real implementations alongside mocks.
-   *
-   * In sociable mode, you explicitly choose which dependencies run real code
-   * while everything else remains mocked. This allows to:
-   * - Test interactions between multiple real components
-   * - Catch integration bugs while maintaining test speed
-   * - Validate business logic flows across boundaries
-   * - Keep external I/O dependencies mocked
+   * Recursively constructs collaborators recognized by the DI adapter. Call
+   * `.expose(First, ...rest)` first to limit real construction to selected classes.
+   * Supply mocks or final values before compiling to stop construction at those dependencies.
    *
    * @template TClass The type of the class under test
-   * @param targetClass - The class constructor to test with selective real dependencies
-   * @returns A builder requiring `.expose()` to specify real implementations
+   * @param targetClass - The class constructor to test
+   * @returns A sociable builder with recursive construction by default
    *
    * @example
    * ```ts
@@ -90,9 +90,7 @@ export class TestBed {
    * @see {@link https://suites.dev/docs/api-reference/testbed-sociable | Sociable API Reference}
    * @see {@link https://suites.dev/docs/guides/sociable | Sociable Guide}
    */
-  public static sociable<TClass = any>(
-    targetClass: Type<TClass>
-  ): Pick<SociableTestBedBuilder<TClass>, 'expose'> {
+  public static sociable<TClass = any>(targetClass: Type<TClass>): SociableTestBedBuilder<TClass> {
     return testBedBuilderFactory(SuitesDIAdapters, SuitesDoublesAdapters, targetClass).create(
       SociableTestBedBuilderCore<TClass>
     );

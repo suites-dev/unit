@@ -21,9 +21,9 @@ export function selective() {
 }
 
 export function composed() {
-  return TestBed.sociable(Service).compose();
+  return TestBed.sociable(Service).mock(Service).final({ read: () => 'configured' });
 }
 
 export function selector() {
-  return TestBed.sociable(Service).compose().mock(Service);
+  return TestBed.sociable(Service).mock(Service);
 }
