@@ -1,8 +1,6 @@
-import '@suites/types.di';
-import type { IdentifierMetadata as AdapterIdentifierMetadata } from './dist/esm/types.js';
-
-declare module '@suites/types.di' {
-  interface IdentifierMetadataRegistry {
-    inversify: AdapterIdentifierMetadata;
-  }
-}
+/**
+ * Registers InversifyJS named and tagged qualifiers with Suites Unit.
+ *
+ * @deprecated Use `@suites/di.inversify/unit` to select the InversifyJS adapter declarations.
+ */
+export type {} from './unit.js';
