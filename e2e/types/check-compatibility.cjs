@@ -17,7 +17,7 @@ const { join, resolve } = require('node:path');
 const {
   compatibilityPlan,
   declarationPackages: releases,
-} = require('./type-compatibility-plan.cjs');
+} = require('./compatibility-plan.cjs');
 
 // Exercise published declarations together with packed candidates; workspace links
 // alone always align package versions and cannot reproduce these failures.
@@ -25,7 +25,7 @@ const root = process.cwd();
 const scratch = mkdtempSync(join(tmpdir(), 'suites-type-compatibility-'));
 const candidate = join(scratch, 'candidate');
 const published = join(scratch, 'published');
-const fixtureRoot = join(__dirname, 'fixtures', 'release-type-compatibility');
+const adapterFixtures = join(__dirname, 'adapters');
 const selectionEntries = ['unit-reference.ts', 'unit-import.ts'];
 const results = [];
 let plan;
@@ -92,7 +92,7 @@ try {
     })
   );
   plan = compatibilityPlan({ candidateVersions, publishedVersions });
-  const fixtures = plan.fixtureSet === 'v4' ? fixtureRoot : join(fixtureRoot, plan.fixtureSet);
+  const fixtures = join(__dirname, plan.fixtureSet);
   const packTargets = [
     ...Object.entries(plan.baselines).map(([name, version]) => `${name}@${version}`),
     ...(plan.compilerProfiles.includes('5.2.2') ? ['typescript@5.2.2'] : []),
@@ -155,13 +155,13 @@ try {
       }
       if (label === 'aligned') {
         if (framework === 'jest') {
-          copyFileSync(join(fixtureRoot, 'jest-globals.ts'), join(consumer, 'jest-globals.ts'));
+          copyFileSync(join(adapterFixtures, 'jest-globals.ts'), join(consumer, 'jest-globals.ts'));
         }
-        copyFileSync(join(fixtureRoot, 'adapter-selection.ts'), join(consumer, 'adapter-selection.ts'));
+        copyFileSync(join(adapterFixtures, 'adapter-selection.ts'), join(consumer, 'adapter-selection.ts'));
         for (const entry of selectionEntries) {
           writeFileSync(
             join(consumer, entry),
-            readFileSync(join(fixtureRoot, entry), 'utf8').replace(
+            readFileSync(join(adapterFixtures, entry), 'utf8').replace(
               '@suites/doubles.jest/unit',
               `@suites/doubles.${framework}/unit`
             )
