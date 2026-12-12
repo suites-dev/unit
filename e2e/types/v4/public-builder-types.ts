@@ -43,9 +43,9 @@ function override<T>(builder: TestBedBuilder<T>): MockOverride<Service, T> {
 function generic<T>(cls: Type<T>) {
   return configure(TestBed.solitary(cls));
 }
-const legacy: Pick<SociableTestBedBuilder<Subject>, 'expose'> = TestBed.sociable(Subject);
+const exposure: Pick<SociableTestBedBuilder<Subject>, 'expose'> = TestBed.sociable(Subject);
 const solitary: SolitaryTestBedBuilder<Subject> = TestBed.solitary(Subject);
-const sociable: SociableTestBedBuilder<Subject> = legacy.expose(Service);
+const sociable: SociableTestBedBuilder<Subject> = exposure.expose(Service);
 const base: TestBedBuilder<Subject> = sociable;
 async function run() {
   const { unit, unitRef } = await TestBed.solitary(Subject).compile();

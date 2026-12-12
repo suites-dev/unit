@@ -141,7 +141,7 @@ try {
         unpack(join(usePublished ? published : candidate, filename), join(modules, name));
       }
       writeFileSync(join(consumer, 'package.json'), '{"private":true}');
-      const files = ['legacy.ts', 'core.ts', 'testbed-subclasses.ts'];
+      const files = ['public-builder-types.ts', 'core.ts', 'testbed-subclasses.ts'];
       const hasCandidateUnit = current.includes('@suites/unit');
       if (hasCandidateUnit) files.push('fluent.ts', 'helpers.ts');
       for (const file of [...files, ...(hasCandidateUnit ? ['emitted.ts'] : [])]) {
