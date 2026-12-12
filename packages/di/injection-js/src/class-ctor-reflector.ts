@@ -36,7 +36,7 @@ export function ClassCtorReflector() {
       }
 
       return {
-        // InjectionToken is registered in the consumer's /metadata entry point.
+        // InjectionToken is registered in the consumer's /unit entry point.
         identifier: token as InjectableIdentifier,
         value: typeof token === 'function' ? (token as Type) : UndefinedDependency,
         type: 'PARAM',

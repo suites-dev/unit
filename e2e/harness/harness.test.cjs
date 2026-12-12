@@ -3,11 +3,11 @@ const { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require(
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const test = require('node:test');
-const { configure, verifyInstalled, runConsumer } = require('./e2e/consumer.cjs');
-const { prepare } = require('./e2e/cli.cjs');
-const { stageVersions } = require('./e2e/major-canary.cjs');
-const { hashFile, verifySnapshot } = require('./e2e/source.cjs');
-const { automaticCompatibility, selectPreviousVersion } = require('./e2e/targets.cjs');
+const { configure, verifyInstalled, runConsumer } = require('./consumer.cjs');
+const { prepare } = require('./cli.cjs');
+const { stageVersions } = require('./major-canary.cjs');
+const { hashFile, verifySnapshot } = require('./source.cjs');
+const { automaticCompatibility, selectPreviousVersion } = require('./targets.cjs');
 
 test('automatic baselines use published stable versions in the candidate major', () => {
   assert.equal(

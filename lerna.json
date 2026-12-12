@@ -12,7 +12,7 @@
       "allowBranch": ["master", "next"],
       "message": "chore(*): version packages [skip ci]",
       "conventionalCommits": true,
-      "changelogPreset": "./scripts/changelog-preset.cjs"
+      "changelogPreset": "./tools/release/changelog-preset.cjs"
     }
   },
   "npmClient": "pnpm",

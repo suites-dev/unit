@@ -4,6 +4,7 @@ const {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  copyFileSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -16,7 +17,7 @@ const { join, resolve } = require('node:path');
 const {
   compatibilityPlan,
   declarationPackages: releases,
-} = require('./type-compatibility-plan.cjs');
+} = require('./compatibility-plan.cjs');
 
 // Exercise published declarations together with packed candidates; workspace links
 // alone always align package versions and cannot reproduce these failures.
@@ -24,7 +25,9 @@ const root = process.cwd();
 const scratch = mkdtempSync(join(tmpdir(), 'suites-type-compatibility-'));
 const candidate = join(scratch, 'candidate');
 const published = join(scratch, 'published');
-const fixtureRoot = join(__dirname, 'fixtures', 'release-type-compatibility');
+const adapterFixtures = join(__dirname, 'adapters');
+const unitEntries = ['unit-reference.ts', 'unit-import.ts'];
+const metadataEntries = ['metadata-reference.ts', 'metadata-import.ts'];
 const results = [];
 let plan;
 const registry = process.env.SUITES_TYPE_COMPAT_REGISTRY || 'https://registry.npmjs.org';
@@ -34,6 +37,9 @@ const packages = [
   ['@suites/doubles.jest', 'packages/doubles/jest'],
   ['@suites/doubles.vitest', 'packages/doubles/vitest'],
   ['@suites/types.common', 'packages/types/common'],
+  ['@suites/di.nestjs', 'packages/di/nestjs'],
+  ['@suites/di.inversify', 'packages/di/inversify'],
+  ['@suites/di.injectionjs', 'packages/di/injection-js'],
   ['@suites/types.di', 'packages/types/di'],
   ['@suites/types.doubles', 'packages/types/doubles'],
 ];
@@ -58,7 +64,10 @@ function dependencies(destination) {
   }
   for (const [name, folder] of [
     ['@vitest/spy', 'packages/doubles/vitest'],
+    ['vitest', 'packages/doubles/vitest'],
     ['@jest/globals', 'packages/doubles/jest'],
+    ['jest-mock', 'packages/doubles/jest'],
+    ['injection-js', 'packages/di/injection-js'],
   ]) {
     link(join(root, folder, 'node_modules', name), join(destination, name));
   }
@@ -87,7 +96,7 @@ try {
     })
   );
   plan = compatibilityPlan({ candidateVersions, publishedVersions });
-  const fixtures = plan.fixtureSet === 'v4' ? fixtureRoot : join(fixtureRoot, plan.fixtureSet);
+  const fixtures = join(__dirname, plan.fixtureSet);
   const packTargets = [
     ...Object.entries(plan.baselines).map(([name, version]) => `${name}@${version}`),
     ...(plan.compilerProfiles.includes('5.2.2') ? ['typescript@5.2.2'] : []),
@@ -136,7 +145,7 @@ try {
         unpack(join(usePublished ? published : candidate, filename), join(modules, name));
       }
       writeFileSync(join(consumer, 'package.json'), '{"private":true}');
-      const files = ['legacy.ts', 'core.ts', 'testbed-subclasses.ts'];
+      const files = ['public-builder-types.ts', 'core.ts', 'testbed-subclasses.ts'];
       const hasCandidateUnit = current.includes('@suites/unit');
       if (hasCandidateUnit) files.push('fluent.ts', 'helpers.ts');
       for (const file of [...files, ...(hasCandidateUnit ? ['emitted.ts'] : [])]) {
@@ -147,6 +156,24 @@ try {
             `@suites/doubles.${framework}/unit`
           )
         );
+      }
+      if (label === 'aligned') {
+        if (framework === 'jest') {
+          copyFileSync(join(adapterFixtures, 'jest-globals.ts'), join(consumer, 'jest-globals.ts'));
+        }
+        copyFileSync(join(adapterFixtures, 'adapter-selection.ts'), join(consumer, 'adapter-selection.ts'));
+        for (const file of ['metadata-contract.ts', ...metadataEntries]) {
+          copyFileSync(join(adapterFixtures, file), join(consumer, file));
+        }
+        for (const entry of unitEntries) {
+          writeFileSync(
+            join(consumer, entry),
+            readFileSync(join(adapterFixtures, entry), 'utf8').replace(
+              '@suites/doubles.jest/unit',
+              `@suites/doubles.${framework}/unit`
+            )
+          );
+        }
       }
       for (const [version, compiler, module, moduleResolution] of compilers) {
         const config = join(consumer, 'tsconfig.json');
@@ -187,6 +214,30 @@ try {
         );
         try {
           run(process.execPath, [compiler, '-p', config]);
+          if (label === 'aligned') {
+            const selectionConfig = join(consumer, 'tsconfig.adapter.json');
+            const files = ['adapter-selection.ts'];
+            if (framework === 'jest') files.push('jest-globals.ts');
+            const programs = [
+              ...unitEntries.map((entry) => [entry, ...files]),
+              ...metadataEntries.map((entry) => [entry, 'metadata-contract.ts']),
+            ];
+            for (const program of programs) {
+              const [entry] = program;
+              stage = `adapter selection through ${entry}`;
+              writeFileSync(
+                selectionConfig,
+                JSON.stringify({
+                  extends: './tsconfig.json',
+                  compilerOptions: {
+                    types: framework === 'vitest' && version === 'current' ? ['node', 'vitest/globals'] : [],
+                  },
+                  files: program,
+                })
+              );
+              run(process.execPath, [compiler, '-p', selectionConfig]);
+            }
+          }
           if (hasCandidateUnit) {
             stage = 'declaration emission';
             run(process.execPath, [

@@ -46,7 +46,7 @@ pnpm add -D @suites/unit @suites/di.inversify @suites/doubles.vitest
 
 Your application must also have `inversify` and `reflect-metadata` installed. Supported Inversify versions: `^7.0.0 || ^8.0.0`.
 
-Suites 4 supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
+Suites supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
 
 ## Configuration
 
@@ -54,8 +54,10 @@ Create `suites.d.ts` and include it in your test `tsconfig.json`:
 
 ```typescript
 /// <reference types="@suites/doubles.jest/unit" />
-/// <reference types="@suites/di.inversify/metadata" />
+/// <reference types="@suites/di.inversify/unit" />
 ```
+
+The deprecated `@suites/di.inversify/metadata` entry still loads the same declarations.
 
 Use one doubles adapter reference and one DI adapter reference per test TypeScript project. These declarations load module augmentations directly; no postinstall script is needed.
 

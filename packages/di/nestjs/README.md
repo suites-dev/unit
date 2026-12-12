@@ -46,7 +46,7 @@ pnpm add -D @suites/unit @suites/di.nestjs @suites/doubles.vitest
 
 Your application must also have `@nestjs/common` and `reflect-metadata` installed. Supported NestJS versions: `^10.0.0 || ^11.0.0 || ^12.0.1`.
 
-Suites 4 supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
+Suites supports Node.js `^22.22.2 || ^24.15.0 || ^26.0.0`, with CommonJS and ESM package entry points.
 
 ## Configuration
 
@@ -54,8 +54,10 @@ Create `suites.d.ts` and include it in your test `tsconfig.json`:
 
 ```typescript
 /// <reference types="@suites/doubles.jest/unit" />
-/// <reference types="@suites/di.nestjs/metadata" />
+/// <reference types="@suites/di.nestjs/unit" />
 ```
+
+The deprecated `@suites/di.nestjs/metadata` entry still loads the same declarations.
 
 Use one doubles adapter reference and one DI adapter reference per test TypeScript project. These declarations load module augmentations directly; no postinstall script is needed.
 
@@ -122,7 +124,7 @@ For Vitest, import `expect` and `it` from `vitest`. The repository is automatica
 - `forwardRef()` tokens resolved to the underlying class or identifier.
 - Abstract class tokens in `.mock()` and `unitRef.get()`.
 
-For a custom token, use an explicit dependency type: `unitRef.get<UserRepository>('USER_REPOSITORY')`. The `/metadata` reference rejects identifier metadata arguments, which NestJS does not use.
+For a custom token, use an explicit dependency type: `unitRef.get<UserRepository>('USER_REPOSITORY')`. The `/unit` reference rejects identifier metadata arguments, which NestJS does not use.
 
 Suites builds a flat test container from the class. It does not load NestJS modules, run application lifecycle hooks, or reproduce production provider factories, scopes, and multi-provider configuration. Supply values with `.mock(token).final(value)` when needed.
 

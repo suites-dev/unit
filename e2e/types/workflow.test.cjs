@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 
 test('Build 26 simulates conventional candidate versions before compatibility checking', () => {
-  const workflow = readFileSync(join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+  const workflow = readFileSync(join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
   const checkout = workflow.indexOf('fetch-depth: 0');
   const versioning = workflow.indexOf('Stage candidate versions for type compatibility');
   const build = workflow.indexOf('- name: Build');

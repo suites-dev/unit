@@ -19,4 +19,4 @@ runs:
         E2E_BUNDLE: ${{ inputs.bundle }}
         E2E_PROJECT: ${{ inputs.project }}
         E2E_WORK_DIRECTORY: ${{ inputs.work-directory }}
-      run: node scripts/e2e/cli.cjs run "$E2E_BUNDLE" "$E2E_PROJECT" "$E2E_WORK_DIRECTORY"
+      run: node e2e/harness/cli.cjs run "$E2E_BUNDLE" "$E2E_PROJECT" "$E2E_WORK_DIRECTORY"

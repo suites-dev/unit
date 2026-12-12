@@ -34,7 +34,7 @@ console.log(JSON.stringify(route.endsWith('/ssh_signing_keys') ?
     { mode: 0o755 }
   );
   const run = (extra = {}) =>
-    execFileSync(process.execPath, [resolve(__dirname, 'configure-release-signing.cjs')], {
+    execFileSync(process.execPath, [resolve(__dirname, 'configure-signing.cjs')], {
       cwd: repo,
       stdio: 'pipe',
       env: {

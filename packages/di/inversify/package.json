@@ -20,6 +20,9 @@
     },
     "./metadata": {
       "types": "./metadata.d.ts"
+    },
+    "./unit": {
+      "types": "./unit.d.ts"
     }
   },
   "repository": {
@@ -48,7 +51,8 @@
   },
   "files": [
     "dist",
-    "metadata.d.ts"
+    "metadata.d.ts",
+    "unit.d.ts"
   ],
   "dependencies": {
     "@inversifyjs/core": "^15.0.1",

@@ -99,7 +99,7 @@ if (args[0] === 'api') {
     execFileSync(
       process.execPath,
       [
-        resolve(__dirname, command === 'tag' ? 'release-tagging.cjs' : 'release-publication.cjs'),
+        resolve(__dirname, command === 'tag' ? 'tagging.cjs' : 'publication.cjs'),
         command,
         planFile,
       ],
@@ -206,24 +206,24 @@ test('release finalization refuses missing tags and never creates them implicitl
 
 test('tagging and publishing are separate workflows with no tag creation or signer secret in publishing', () => {
   const publish = readFileSync(
-    resolve(__dirname, '../.github/workflows/publish-packages.yml'),
+    resolve(__dirname, '../../.github/workflows/publish-packages.yml'),
     'utf8'
   );
-  const tagging = readFileSync(resolve(__dirname, '../.github/workflows/tag-release.yml'), 'utf8');
-  assert(!publish.includes('release-tagging.cjs'));
-  assert(!publish.includes('configure-release-signing.cjs'));
+  const tagging = readFileSync(resolve(__dirname, '../../.github/workflows/tag-release.yml'), 'utf8');
+  assert(!publish.includes('tagging.cjs'));
+  assert(!publish.includes('configure-signing.cjs'));
   assert(!publish.includes('SIGNING_PRIVATE_KEY'));
   assert(
-    publish.indexOf('release-publication.cjs verify-tags ') <
+    publish.indexOf('publication.cjs verify-tags ') <
       publish.indexOf('lerna publish from-package')
   );
   assert(
-    publish.indexOf('release-publication.cjs verify ') <
-      publish.indexOf('release-publication.cjs finalize ')
+    publish.indexOf('publication.cjs verify ') <
+      publish.indexOf('publication.cjs finalize ')
   );
   assert(tagging.includes('types: [closed]'));
   assert(tagging.includes("startsWith(github.event.pull_request.head.ref, 'chore/release-')"));
-  assert(tagging.includes('release-tagging.cjs tag '));
+  assert(tagging.includes('tagging.cjs tag '));
   assert(!tagging.includes('lerna publish'));
   assert(!tagging.includes('id-token: write'));
 });

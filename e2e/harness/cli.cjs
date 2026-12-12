@@ -135,7 +135,7 @@ if (require.main === module) {
       runConsumer(process.argv[3], process.argv[4], resolve(process.argv[5]));
     } else {
       throw new Error(
-        'Usage: node scripts/e2e/cli.cjs prepare <bundle> | run <bundle> <project> <workdir>'
+        'Usage: node e2e/harness/cli.cjs prepare <bundle> | run <bundle> <project> <workdir>'
       );
     }
   } catch (error) {

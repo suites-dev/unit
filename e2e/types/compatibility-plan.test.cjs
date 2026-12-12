@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { compatibilityPlan } = require('./type-compatibility-plan.cjs');
+const { compatibilityPlan } = require('./compatibility-plan.cjs');
 
 const packages = [
   '@suites/core.unit',

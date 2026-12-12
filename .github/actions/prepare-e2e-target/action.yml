@@ -51,4 +51,4 @@ runs:
         E2E_PROJECTS: ${{ inputs.projects }}
         E2E_NODES: ${{ inputs.node-versions }}
         E2E_DESTINATION: ${{ inputs.destination }}
-      run: node scripts/e2e/cli.cjs prepare "$E2E_DESTINATION"
+      run: node e2e/harness/cli.cjs prepare "$E2E_DESTINATION"

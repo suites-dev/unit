@@ -1,4 +1,9 @@
-type MockFunction<T extends (...args: any[]) => any> = jest.Mock<ReturnType<T>, Parameters<T>> & T;
+import type { stub } from './stub.js';
+
+type MockFunction<T extends (...args: any[]) => any> = ReturnType<
+  typeof stub<ReturnType<T>, Parameters<T>>
+> &
+  T;
 
 type MockedProperty<T> = T extends (...args: any[]) => any ? MockFunction<T> : Mocked<T>;
 
@@ -66,4 +71,4 @@ export type Mocked<T> = {
  * @see {@link https://jestjs.io/docs/mock-function-api#jestfnimplementation | Jest Function Mocks}
  * @see {@link https://suites.dev/docs/api-reference/mock | Stub Reference}
  */
-export type Stub<TArgs extends any[] = any[]> = jest.Mock<any, TArgs>;
+export type Stub<TArgs extends any[] = any[]> = ReturnType<typeof stub<any, TArgs>>;

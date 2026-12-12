@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { tagPlan } = require('./release-tagging.cjs');
+const { tagPlan } = require('./tagging.cjs');
 
 test('tag plans use reviewed package versions without registry access and preserve unchanged independent tags', (t) => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'suites-tag-plan-')));
