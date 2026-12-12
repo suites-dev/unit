@@ -26,7 +26,8 @@ const scratch = mkdtempSync(join(tmpdir(), 'suites-type-compatibility-'));
 const candidate = join(scratch, 'candidate');
 const published = join(scratch, 'published');
 const adapterFixtures = join(__dirname, 'adapters');
-const selectionEntries = ['unit-reference.ts', 'unit-import.ts'];
+const unitEntries = ['unit-reference.ts', 'unit-import.ts'];
+const metadataEntries = ['metadata-reference.ts', 'metadata-import.ts'];
 const results = [];
 let plan;
 const registry = process.env.SUITES_TYPE_COMPAT_REGISTRY || 'https://registry.npmjs.org';
@@ -37,6 +38,8 @@ const packages = [
   ['@suites/doubles.vitest', 'packages/doubles/vitest'],
   ['@suites/types.common', 'packages/types/common'],
   ['@suites/di.nestjs', 'packages/di/nestjs'],
+  ['@suites/di.inversify', 'packages/di/inversify'],
+  ['@suites/di.injectionjs', 'packages/di/injection-js'],
   ['@suites/types.di', 'packages/types/di'],
   ['@suites/types.doubles', 'packages/types/doubles'],
 ];
@@ -64,6 +67,7 @@ function dependencies(destination) {
     ['vitest', 'packages/doubles/vitest'],
     ['@jest/globals', 'packages/doubles/jest'],
     ['jest-mock', 'packages/doubles/jest'],
+    ['injection-js', 'packages/di/injection-js'],
   ]) {
     link(join(root, folder, 'node_modules', name), join(destination, name));
   }
@@ -158,7 +162,10 @@ try {
           copyFileSync(join(adapterFixtures, 'jest-globals.ts'), join(consumer, 'jest-globals.ts'));
         }
         copyFileSync(join(adapterFixtures, 'adapter-selection.ts'), join(consumer, 'adapter-selection.ts'));
-        for (const entry of selectionEntries) {
+        for (const file of ['metadata-contract.ts', ...metadataEntries]) {
+          copyFileSync(join(adapterFixtures, file), join(consumer, file));
+        }
+        for (const entry of unitEntries) {
           writeFileSync(
             join(consumer, entry),
             readFileSync(join(adapterFixtures, entry), 'utf8').replace(
@@ -211,7 +218,12 @@ try {
             const selectionConfig = join(consumer, 'tsconfig.adapter.json');
             const files = ['adapter-selection.ts'];
             if (framework === 'jest') files.push('jest-globals.ts');
-            for (const entry of selectionEntries) {
+            const programs = [
+              ...unitEntries.map((entry) => [entry, ...files]),
+              ...metadataEntries.map((entry) => [entry, 'metadata-contract.ts']),
+            ];
+            for (const program of programs) {
+              const [entry] = program;
               stage = `adapter selection through ${entry}`;
               writeFileSync(
                 selectionConfig,
@@ -220,7 +232,7 @@ try {
                   compilerOptions: {
                     types: framework === 'vitest' && version === 'current' ? ['node', 'vitest/globals'] : [],
                   },
-                  files: [entry, ...files],
+                  files: program,
                 })
               );
               run(process.execPath, [compiler, '-p', selectionConfig]);
