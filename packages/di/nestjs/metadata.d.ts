@@ -1,8 +1,6 @@
-import '@suites/types.di';
-import type { IdentifierMetadata as AdapterIdentifierMetadata } from './dist/esm/types.js';
-
-declare module '@suites/types.di' {
-  interface IdentifierMetadataRegistry {
-    nestjs: AdapterIdentifierMetadata;
-  }
-}
+/**
+ * Registers the NestJS identifier metadata contract with Suites Unit.
+ *
+ * @deprecated Use `@suites/di.nestjs/unit` to select the NestJS adapter declarations.
+ */
+export type {} from './unit.js';
