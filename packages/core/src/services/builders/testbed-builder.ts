@@ -5,7 +5,7 @@ import { normalizeIdentifier } from '../../normalize-identifier.static.js';
 import type { MockOverride, UnitTestBed } from '../../types.js';
 import type { ArgsType, Stub } from '@suites/types.doubles';
 
-export abstract class TestBedBuilder<TClass> implements TestBedBuilder<TClass> {
+export abstract class BaseTestBedBuilder<TClass> implements TestBedBuilder<TClass> {
   protected readonly identifiersToBeMocked: IdentifierToMockImplWithCb[] = [];
   protected readonly identifiersToBeFinalized: IdentifierToFinal[] = [];
 
@@ -39,7 +39,7 @@ export abstract class TestBedBuilder<TClass> implements TestBedBuilder<TClass> {
         ) => DeepPartial<TDependency>
       ): TestBedBuilder<TClass> => {
         this.identifiersToBeMocked.push([
-          normalizeIdentifier(identifier, metadata as never),
+          normalizeIdentifier(identifier, metadata),
           mockImplementation,
         ]);
 
@@ -47,7 +47,7 @@ export abstract class TestBedBuilder<TClass> implements TestBedBuilder<TClass> {
       },
       final: (finalImplementation: FinalValue<TDependency>): TestBedBuilder<TClass> => {
         this.identifiersToBeFinalized.push([
-          normalizeIdentifier(identifier, metadata as never),
+          normalizeIdentifier(identifier, metadata),
           finalImplementation,
         ]);
 
@@ -56,25 +56,6 @@ export abstract class TestBedBuilder<TClass> implements TestBedBuilder<TClass> {
     };
   }
 
-  /**
-   * Compiles the UnitTestBed instance.
-   *
-   * This method sets up and initializes the test environment for the specified class,
-   * resolving all dependencies and applying the defined mocks. The result is a
-   * `UnitTestBed` instance that provides access to the class under test and its
-   * mocked dependencies, ready for testing.
-   *
-   * @since 3.0.0
-   * @returns A Promise that resolves to the compiled `UnitTestBed` instance.
-   * @template TClass The type of the class being tested.
-   * @example
-   * ```ts
-   * const unitTestBed = await testBedBuilder.compile();
-   * const { unit, unitRef } = unitTestBed;
-   * // unit is the instance of the class under test
-   * // unitRef provides access to the mocked dependencies
-   * ```
-   */
   public abstract compile(): Promise<UnitTestBed<TClass>>;
 }
 
@@ -210,75 +191,25 @@ export interface TestBedBuilder<TClass> {
     identifier: InjectableIdentifier<TDependency>,
     identifierMetadata?: IdentifierMetadata
   ): MockOverride<TDependency, TClass>;
-}
-
-/**
- * Interface representing a builder for configuring and creating test beds for unit testing classes.
- *
- * @template TClass The type of the class being tested.
- */
-export interface TestBedBuilder<TClass> {
-  /**
-   * Declares a dependency to be mocked using its type.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being mocked.
-   * @param type - The type representing the dependency to be mocked.
-   * @returns An instance of MockOverride for further configuration.
-   * @example
-   * ```ts
-   * const mockOverride = testBedBuilder.mock<MyService>(MyService);
-   * ```
-   */
-  mock<TDependency>(type: AbstractType<TDependency>): MockOverride<TDependency, TClass>;
 
   /**
-   * Declares a dependency to be mocked using a string-based token.
+   * Compiles the UnitTestBed instance.
+   *
+   * This method sets up and initializes the test environment for the specified class,
+   * resolving all dependencies and applying the defined mocks. The result is a
+   * `UnitTestBed` instance that provides access to the class under test and its
+   * mocked dependencies, ready for testing.
    *
    * @since 3.0.0
-   * @template TDependency The type of the dependency being mocked.
-   * @param token - The string-based token representing the dependency to be mocked.
-   * @returns An instance of MockOverride for further configuration.
+   * @returns A Promise that resolves to the compiled `UnitTestBed` instance.
+   * @template TClass The type of the class being tested.
    * @example
    * ```ts
-   * const mockOverride = testBedBuilder.mock<MyService>('MyService');
+   * const unitTestBed = await testBedBuilder.compile();
+   * const { unit, unitRef } = unitTestBed;
+   * // unit is the instance of the class under test
+   * // unitRef provides access to the mocked dependencies
    * ```
    */
-  mock<TDependency>(token: string): MockOverride<TDependency, TClass>;
-
-  /**
-   * Declares a dependency to be mocked using a symbol-based token.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being mocked.
-   * @param token - The symbol-based token representing the dependency to be mocked.
-   * @returns An instance of MockOverride for further configuration.
-   * @example
-   * ```ts
-   * const mockOverride = testBedBuilder.mock<MyService>(MY_SERVICE_SYMBOL);
-   * ```
-   */
-  mock<TDependency>(token: symbol): MockOverride<TDependency, TClass>;
-
-  /**
-   * Declares a dependency to be mocked using its type, string-based token, or symbol-based token.
-   *
-   * @since 3.0.0
-   * @template TDependency The type of the dependency being mocked.
-   * @param identifier - The type or token representing the dependency to be mocked.
-   * @param identifierMetadata - Optional metadata object for the identifier.
-   * @returns An instance of MockOverride for further configuration.
-   * @example
-   * ```ts
-   * const mockOverride = testBedBuilder.mock<MyService>(MyService);
-   * // or
-   * const mockOverride = testBedBuilder.mock<MyService>('MyService');
-   * // or
-   * const mockOverride = testBedBuilder.mock<MyService>(MY_SERVICE_SYMBOL, metadata);
-   * ```
-   */
-  mock<TDependency>(
-    identifier: InjectableIdentifier<TDependency>,
-    identifierMetadata?: IdentifierMetadata
-  ): MockOverride<TDependency, TClass>;
+  compile(): Promise<UnitTestBed<TClass>>;
 }

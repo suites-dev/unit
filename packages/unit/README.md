@@ -140,11 +140,33 @@ A `.final()` dependency is injected as supplied and cannot be retrieved through 
 
 ## Sociable tests
 
-Use `TestBed.sociable(UserService).expose(ConcreteDependency).compile()` to keep selected class dependencies real and mock their remaining dependencies. The class under test and exposed classes must be concrete constructors; abstract classes can be used as dependency tokens in `.mock()` and `unitRef.get()`.
+Compile a sociable test directly to construct collaborators recognized by the DI adapter, including their transitive dependencies. Their constructors run during compilation. Supply a mock or a final value before compiling to stop traversal at that dependency.
+
+```ts
+const { unit } = await TestBed.sociable(UserService)
+  .mock(DatabaseService)
+  .final(databaseFixture)
+  .compile();
+```
+
+To keep specific classes real, call `.expose(First, ...rest)` immediately after `.sociable()`. Existing v4 chains such as `.expose(Repository).expose(Clock)` still select both classes. The second and subsequent calls are deprecated. Use `.expose(Repository, Clock)` for the same result. Complete the selection before calling `.mock()`. Each call returns a new builder, so keep its return value when configuring a test in several statements.
+
+```ts
+const selected = TestBed.sociable(UserService).expose(Repository, Clock);
+const { unit, unitRef } = await selected.compile();
+```
+
+The target class and exposed classes must be concrete constructors. Abstract classes can serve as dependency tokens in `.mock()` and `unitRef.get()`.
 
 See [solitary tests](https://suites.dev/docs/guides/solitary/), [sociable tests](https://suites.dev/docs/guides/sociable/), and [mock configuration](https://suites.dev/docs/api-reference/mock-configuration/).
 
 ## Migration
+
+### Upgrading sociable tests from v4
+
+Upgrade Unit and your Jest or Vitest doubles adapter together to keep fluent types through `.mock(...).impl(...)` and `.mock(...).final(...)`. Also upgrade your NestJS, Inversify, or InjectionJS adapter to a release that implements `canAutoConstruct`. The DI adapters have independent version numbers. Check the release notes for your adapter to find the version that ships the hook.
+
+For example, with `@suites/di.nestjs@4.0.3`, `TestBed.sociable(UserService).compile()` injects a mock for an injectable `UserRepository` because that adapter predates the hook. With a hook-capable adapter, the same call constructs the injectable repository and follows its dependencies. Explicit `.expose(UserRepository)` continues to select the repository on either adapter.
 
 - [Upgrade from Suites 3 to 4](https://github.com/suites-dev/unit/blob/master/docs/migration-v4.md)
 - [Migrate from Automock](https://suites.dev/docs/migration-guides/from-automock/)

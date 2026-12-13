@@ -71,3 +71,37 @@ it('creates independent automatic mocks for differently named occurrences', asyn
   expect(unit.secondary.label()).toBe('secondary');
   expect(() => unitRef.get(Provider)).toThrow(/could not be located/);
 });
+
+it('keeps a fallback final private and the exact qualified mock retrievable', async () => {
+  const fallback = { label: () => 'fallback' };
+  const { unit, unitRef } = await TestBed.sociable(DoubleConsumer)
+    .mock(Provider)
+    .final(fallback)
+    .mock(Provider, { named: 'secondary' })
+    .impl((stub) => ({ label: stub().mockReturnValue('secondary') }))
+    .compile();
+
+  expect(unit.primary).toBe(fallback);
+  expect(unit.secondary).toBe(unitRef.get(Provider, { named: 'secondary' }));
+  expect(unit.secondary.label()).toBe('secondary');
+  expect(() => unitRef.get(Provider, { named: 'primary' })).toThrow(/faked dependency/);
+});
+
+@injectable()
+class MixedConsumer {
+  constructor(
+    @inject(Provider) readonly unqualified: Provider,
+    @inject(Provider) @named('primary') readonly primary: Provider
+  ) {}
+}
+
+it('constructs an unqualified slot when only a named override was supplied', async () => {
+  const supplied = { label: () => 'primary' };
+  const { unit } = await TestBed.sociable(MixedConsumer)
+    .mock(Provider, { named: 'primary' })
+    .final(supplied)
+    .compile();
+
+  expect(unit.unqualified).toBeInstanceOf(Provider);
+  expect(unit.primary).toBe(supplied);
+});

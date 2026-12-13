@@ -33,7 +33,7 @@ export class CustomSociableTestBed extends TestBed {
 async function configure() {
   const solitary = await CustomSolitaryTestBed.solitary(Subject).compile();
   const selective = await CustomSociableTestBed.sociable(Subject).expose(Dependency).compile();
-  const composed = await CustomSociableTestBed.sociable(Subject).compose().compile();
+  const composed = await CustomSociableTestBed.sociable(Subject).compile();
   solitary.unit.run();
   selective.unit.run();
   composed.unit.run();

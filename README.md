@@ -108,7 +108,7 @@ database.saveUser.mockResolvedValue(42);
 
 ### Sociable Mode
 
-**Sociable mode** tests how components work together. You choose which dependencies to keep real (using `.expose()`) while external I/O remains mocked. Use this when you want to test integration between multiple units.
+**Sociable mode** tests how components work together. Calling `TestBed.sociable(UserService).compile()` runs the constructors of collaborators recognized by the DI adapter, including their transitive dependencies. To limit real construction to specific collaborators, pass them in one `.expose()` call. In the example below, `UserApi` runs real code and `Database` is mocked.
 
 [Learn more about Sociable Tests](https://suites.dev/docs/guides/sociable)
 

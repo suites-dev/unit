@@ -45,7 +45,6 @@ sociable
   .final({ read: () => 'selective' })
   .compile();
 sociable
-  .compose()
   .mock(Service)
   .final({ read: () => 'composed' })
   .compile();
@@ -57,4 +56,13 @@ configure(solitary)
   .impl((stub) => ({ read: stub().mockReturnValue('configured') }))
   .compile();
 
+function finish<T>(builder: TestBedBuilder<T>): Promise<T> {
+  return builder.compile().then(({ unit }) => unit);
+}
+declare const override: MockOverride<Service, Subject>;
+const fromFinal: Promise<Subject> = finish(override.final({}));
+const fromExposure: Promise<Subject> = finish(sociable.expose(Service));
+
+void fromFinal;
+void fromExposure;
 void CustomBuilder;

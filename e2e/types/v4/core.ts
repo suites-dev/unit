@@ -41,4 +41,13 @@ solitary
 configure(solitary)
   .impl((stub) => ({ read: stub().mockReturnValue('x') }))
   .compile();
+function finish<T>(builder: TestBedBuilder<T>): Promise<T> {
+  return builder.compile().then(({ unit }) => unit);
+}
+declare const override: MockOverride<Service, Subject>;
+const fromFinal: Promise<Subject> = finish(override.final({}));
+const fromExposure: Promise<Subject> = finish(sociable.expose(Service));
+
+void fromFinal;
+void fromExposure;
 void CustomBuilder;

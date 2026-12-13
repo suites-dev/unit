@@ -1,138 +1,253 @@
-import type { FinalValue, Type, AbstractType } from '@suites/types.common';
+import { isDeepStrictEqual } from 'node:util';
+import { DependencyResolutionError } from '@suites/types.common';
+import type { AbstractType, FinalValue, Type } from '@suites/types.common';
 import type { MockFunction, StubbedInstance } from '@suites/types.doubles';
 import type {
   ClassInjectable,
   DependencyInjectionAdapter,
   IdentifierMetadata,
   InjectableIdentifier,
-  WithMetadata,
 } from '@suites/types.di';
-import type { DependencyContainer, IdentifierToMockOrFinal } from './dependency-container.js';
+import type { CompositionBoundaryLookup, DependencyPathEntry } from './composition-boundary.js';
+import type {
+  DependencyContainer,
+  IdentifierToFinal,
+  IdentifierToMockOrFinal,
+} from './dependency-container.js';
 import { DependencyMap } from './dependency-map.js';
 
-export class DependencyResolver {
-  private readonly dependencyMap = new DependencyMap();
-  private readonly usedMockEntries = new Set<IdentifierToMockOrFinal>();
-  private readonly availableClassesToExpose = new Set<AbstractType>();
+export type ResolverOptions =
+  | { readonly mode: 'solitary' }
+  | { readonly mode: 'selective' }
+  | { readonly mode: 'composed'; readonly boundaries: CompositionBoundaryLookup };
 
+type ResolvedDependency = Type | FinalValue | StubbedInstance<unknown>;
+type ResolvedBoundary = { value: ResolvedDependency };
+
+class ConstructorCycle extends DependencyResolutionError {
   constructor(
-    private readonly classesToExpose: Type[],
-    private readonly mockedFromBeforeContainer: DependencyContainer,
-    private readonly adapter: DependencyInjectionAdapter,
-    private readonly mockFunction: MockFunction
-  ) {}
-
-  private isExposedClass(identifier: InjectableIdentifier): identifier is Type {
-    // Only explicitly exposed, concrete constructors may be instantiated.
-    return (
-      typeof identifier === 'function' && this.classesToExpose.some((type) => type === identifier)
+    readonly blocked: DependencyPathEntry,
+    path: string
+  ) {
+    super(
+      `Cannot compose circular constructor dependencies: ${path}. Declare an explicit dependency boundary to stop traversal.`
     );
   }
+}
 
-  public isLeafOrPrimitive(identifier: InjectableIdentifier): boolean {
-    return (
-      typeof identifier !== 'function' ||
-      this.adapter.inspect(identifier as Type).list().length === 0
-    );
+export class DependencyResolver {
+  private readonly constructedInstances = new DependencyMap();
+  private readonly dependencyMap = new DependencyMap();
+  private readonly usedMockEntries = new Set<IdentifierToMockOrFinal>();
+  private readonly availableClassesToExpose = new Set<InjectableIdentifier>();
+  private readonly composedFinals: IdentifierToFinal[] = [];
+  private readonly constructionPath: DependencyPathEntry[] = [];
+  private readonly pendingProperties = new Map<() => void, DependencyPathEntry>();
+  private readonly composedDependencies: IdentifierToMockOrFinal[0][] = [];
+
+  constructor(
+    private readonly classesToExpose: readonly Type[],
+    private readonly mockedFromBeforeContainer: DependencyContainer,
+    private readonly adapter: DependencyInjectionAdapter,
+    private readonly mockFunction: MockFunction,
+    private readonly options: ResolverOptions = { mode: 'solitary' }
+  ) {}
+
+  private shouldConstruct(identifier: InjectableIdentifier): identifier is Type {
+    if (typeof identifier !== 'function') {
+      return false;
+    }
+    return this.options.mode === 'composed'
+      ? this.adapter.canAutoConstruct?.(identifier as Type) === true
+      : this.classesToExpose.some((type) => type === identifier);
+  }
+
+  private resolveBoundary(
+    identifier: InjectableIdentifier,
+    metadata?: IdentifierMetadata
+  ): ResolvedBoundary | undefined {
+    if (this.options.mode === 'composed') {
+      const boundary = this.options.boundaries.resolve(identifier, metadata);
+      if (boundary === undefined) {
+        return undefined;
+      }
+      if (boundary.kind === 'final') {
+        this.composedFinals.push([{ identifier, metadata }, boundary.value]);
+      }
+      if (boundary.kind === 'guard') {
+        return {
+          value: boundary.create([...this.constructionPath, { identifier, metadata }]),
+        };
+      }
+
+      const selectedEntry = this.mockedFromBeforeContainer.resolveEntry(
+        identifier,
+        boundary.metadata
+      );
+      if (selectedEntry !== undefined) {
+        this.usedMockEntries.add(selectedEntry);
+      }
+      return { value: boundary.value };
+    }
+
+    const existingEntry = this.mockedFromBeforeContainer.resolveEntry(identifier, metadata);
+    if (existingEntry !== undefined) {
+      this.usedMockEntries.add(existingEntry);
+      return { value: existingEntry[1] };
+    }
+
+    return undefined;
   }
 
   public resolveOrMock(
     identifier: InjectableIdentifier,
     metadata?: IdentifierMetadata
-  ): Type | FinalValue | StubbedInstance<unknown> {
+  ): ResolvedDependency {
     if (this.dependencyMap.has(identifier, metadata)) {
-      return this.dependencyMap.get(identifier, metadata) as Type | FinalValue | ClassInjectable;
+      return this.dependencyMap.get(identifier, metadata) as ResolvedDependency;
     }
 
-    const existingEntry = this.mockedFromBeforeContainer.resolveEntry(identifier, metadata);
-
-    if (existingEntry !== undefined && existingEntry[1] !== undefined) {
-      const existingMock = existingEntry[1];
-      this.usedMockEntries.add(existingEntry);
-      this.dependencyMap.set(identifier, existingMock, metadata as never);
-      return existingMock;
+    const boundary = this.resolveBoundary(identifier, metadata);
+    if (boundary !== undefined) {
+      this.dependencyMap.set(identifier, boundary.value, metadata);
+      return boundary.value;
     }
 
-    if (this.isLeafOrPrimitive(identifier)) {
-      if (this.isExposedClass(identifier)) {
-        return this.instantiateClass(identifier, metadata);
+    if (this.shouldConstruct(identifier)) {
+      const instance = this.instantiateClass(identifier, metadata);
+      if (!this.dependencyMap.has(identifier, metadata)) {
+        this.dependencyMap.set(identifier, instance, metadata);
+        if (this.options.mode === 'composed') {
+          this.composedDependencies.push({ identifier, metadata });
+        }
       }
-
-      const mock = this.mockFunction();
-      this.dependencyMap.set(identifier, mock, metadata as never);
-      return mock;
+      return instance;
     }
 
-    // Non-leaf classes that are not exposed should also be mocked
-    if (typeof identifier === 'function' && !this.isExposedClass(identifier)) {
-      const mock = this.mockFunction();
-      this.dependencyMap.set(identifier, mock, metadata as never);
-
-      return mock as StubbedInstance<unknown>;
+    // During property injection the subject can already exist even when its
+    // class is outside the selection or the adapter has no construction hook.
+    const constructed = this.constructedInstances.get(identifier, metadata);
+    if (constructed !== undefined) {
+      return constructed;
     }
 
-    // Instantiate class if it's not a leaf or primitive
-    return this.instantiateClass(identifier as Type, metadata);
+    const mock = this.mockFunction();
+    this.dependencyMap.set(identifier, mock, metadata);
+    return mock;
+  }
+
+  private injectProperty(assign: () => void): void {
+    try {
+      assign();
+    } catch (error) {
+      if (!(error instanceof ConstructorCycle) || !this.constructionPath.includes(error.blocked)) {
+        throw error;
+      }
+      this.pendingProperties.set(assign, error.blocked);
+    }
   }
 
   public instantiateClass(
     type: Type,
-    metadata: IdentifierMetadata | undefined = undefined
-  ): Type | FinalValue | StubbedInstance<unknown> {
-    if (this.dependencyMap.has(type, metadata)) {
-      return this.dependencyMap.get(type, metadata) as Type | FinalValue | StubbedInstance<unknown>;
+    metadata: IdentifierMetadata | undefined = undefined,
+    identifier: InjectableIdentifier = type
+  ): ResolvedDependency {
+    if (this.constructedInstances.has(identifier, metadata)) {
+      return this.constructedInstances.get(identifier, metadata) as ResolvedDependency;
     }
 
-    const injectableRegistry = this.adapter.inspect(type);
-
-    injectableRegistry.list().forEach((injectable: ClassInjectable) => {
-      if (typeof injectable.identifier === 'function') {
-        this.availableClassesToExpose.add(injectable.identifier);
+    const key = { identifier, metadata };
+    const tracksCycles = this.options.mode === 'composed';
+    if (tracksCycles) {
+      const blocked = this.constructionPath.find(
+        (entry) => entry.identifier === identifier && isDeepStrictEqual(entry.metadata, metadata)
+      );
+      if (blocked) {
+        const path = [...this.constructionPath, key]
+          .map(({ identifier }) =>
+            typeof identifier === 'function' ? identifier.name : String(identifier)
+          )
+          .join(' -> ');
+        throw new ConstructorCycle(blocked, path);
       }
-    });
+      this.constructionPath.push(key);
+    }
 
-    const ctorInjectables = injectableRegistry.list().filter(({ type }) => type === 'PARAM');
+    try {
+      const injectableRegistry = this.adapter.inspect(type);
 
-    const ctorParams = ctorInjectables.map(({ identifier, metadata }: WithMetadata<never>) => {
-      return this.resolveOrMock(identifier, metadata);
-    });
+      injectableRegistry.list().forEach((injectable: ClassInjectable) => {
+        this.availableClassesToExpose.add(injectable.identifier);
+      });
 
-    const instance = new type(...ctorParams);
-    this.dependencyMap.set(type, instance, metadata as never);
+      const ctorInjectables = injectableRegistry.list().filter(({ type }) => type === 'PARAM');
+      const ctorParams = ctorInjectables.map((injectable) =>
+        this.resolveOrMock(
+          injectable.identifier,
+          'metadata' in injectable ? injectable.metadata : undefined
+        )
+      );
 
-    const propsInjectables = injectableRegistry.list().filter(({ type }) => type === 'PROPERTY');
+      const instance = new type(...ctorParams);
+      this.constructedInstances.set(identifier, instance, metadata);
 
-    propsInjectables.forEach(({ identifier, metadata, property }: WithMetadata<never>) => {
-      const propValue = this.resolveOrMock(identifier, metadata);
-      instance[property!.key] = propValue;
-    });
+      const propsInjectables = injectableRegistry.list().filter(({ type }) => type === 'PROPERTY');
+      propsInjectables.forEach((injectable) => {
+        this.injectProperty(() => {
+          instance[injectable.property!.key] = this.resolveOrMock(
+            injectable.identifier,
+            'metadata' in injectable ? injectable.metadata : undefined
+          );
+        });
+      });
 
-    return instance;
+      // A branch can be retried after a property encounters an unfinished ancestor.
+      // Match that ancestor by injection key across attempts.
+      for (const [assign, blocked] of this.pendingProperties) {
+        if (blocked.identifier === identifier && isDeepStrictEqual(blocked.metadata, metadata)) {
+          this.pendingProperties.delete(assign);
+          this.injectProperty(assign);
+        }
+      }
+
+      return instance;
+    } finally {
+      if (tracksCycles) {
+        this.constructionPath.pop();
+        if (this.constructionPath.length === 0) {
+          this.pendingProperties.clear();
+        }
+      }
+    }
   }
 
-  public getResolvedDependencies() {
+  public getComposedDependencies(): IdentifierToMockOrFinal[0][] {
+    return this.composedDependencies;
+  }
+
+  public getResolvedDependencies(): IdentifierToMockOrFinal[] {
     return this.dependencyMap.entries();
   }
 
   public getResolutionSummary(): {
+    composedFinals: IdentifierToFinal[];
     mocks: { metadata?: unknown; identifier: AbstractType }[];
     exposes: Type[];
     notFound: IdentifierToMockOrFinal[];
   } {
     const exposes = this.classesToExpose.filter((cls) => !this.availableClassesToExpose.has(cls));
-
     const mocks = this.mockedFromBeforeContainer
       .list()
       .filter(([injectable]) => typeof injectable.identifier === 'function')
       .filter(
         ([injectable]) => !this.availableClassesToExpose.has(injectable.identifier as AbstractType)
       );
-
     const notFound = this.mockedFromBeforeContainer
       .list()
       .filter((entry) => !this.usedMockEntries.has(entry));
 
     return {
+      composedFinals: this.composedFinals,
       notFound,
       mocks: mocks.map(([injectable]) => injectable) as {
         metadata?: unknown;

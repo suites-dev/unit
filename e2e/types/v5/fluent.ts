@@ -8,6 +8,10 @@ class Service {
   }
 }
 
+class Clock {}
+class Repository {}
+abstract class AbstractRepository {}
+
 class Subject {
   run(): number {
     return 1;
@@ -15,14 +19,25 @@ class Subject {
 }
 
 const selective = TestBed.sociable(Subject)
+  .expose(Service)
+  .expose(Clock)
+  .expose(Repository)
   .mock(Service)
-  .impl((stub) => ({ read: stub().mockReturnValue('yes') }))
-  .expose(Service);
+  .impl((stub) => ({ read: stub().mockReturnValue('yes') }));
 const composed = TestBed.sociable(Subject)
   .mock(Service)
-  .final({ read: () => 'yes' })
-  .compose();
+  .final({ read: () => 'yes' });
 
+TestBed.sociable(Subject).expose(Service, Clock, Repository).compile();
+const first = TestBed.sociable(Subject).expose(Service);
+// @ts-expect-error Each additional exposure needs a concrete class.
+first.expose();
+// @ts-expect-error String tokens cannot be exposed.
+first.expose('port');
+// @ts-expect-error Abstract classes are dependency tokens.
+first.expose(AbstractRepository);
+// @ts-expect-error Finish selecting classes before overriding dependencies.
+selective.expose(Clock);
 // @ts-expect-error Selective mode does not expose compose().
 selective.compose();
 // @ts-expect-error Composed mode does not expose expose().
